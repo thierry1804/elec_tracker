@@ -3,6 +3,7 @@ import { terminateWorker, getWorker, readMeterIndex } from '../lib/ocr/engine';
 import { blobToRaster, rasterToCanvas } from '../lib/ocr/image';
 import type { IndexCandidate } from '../lib/ocr/readIndex';
 import { formatNombreSouple } from '../lib/format';
+import { AiReadError, fetchAiConfig, formatUsd, imageToJpegBase64, readMeterWithAi, type AiUsageInfo } from '../lib/ai/meterAi';
 import './MeterPhotoCapture.css';
 
 interface MeterPhotoCaptureProps {
@@ -14,8 +15,8 @@ interface MeterPhotoCaptureProps {
 
 type State =
   | { phase: 'idle' }
-  | { phase: 'reading'; step: number; total: number }
-  | { phase: 'done'; candidates: IndexCandidate[]; chosen: number }
+  | { phase: 'reading'; step: number; total: number; ai?: boolean }
+  | { phase: 'done'; candidates: IndexCandidate[]; chosen: number; usage?: AiUsageInfo; note?: string }
   | { phase: 'error'; message: string };
 
 const IconGallery = () => (
@@ -43,6 +44,15 @@ export default function MeterPhotoCapture({ previousIndex, onValue }: MeterPhoto
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const previewRef = useRef<string | null>(null);
+  // Lecture par IA (serveur) : seulement si activée dans les paramètres et clé enregistrée.
+  const aiReady = useRef(false);
+
+  useEffect(() => {
+    if (!navigator.onLine) return;
+    void fetchAiConfig().then((c) => {
+      aiReady.current = !!c && c.enabled && c.hasKey;
+    });
+  }, []);
 
   const setPreview = (url: string | null) => {
     if (previewRef.current) URL.revokeObjectURL(previewRef.current);
@@ -61,6 +71,25 @@ export default function MeterPhotoCapture({ previousIndex, onValue }: MeterPhoto
 
   const handleFile = async (file: File) => {
     setPreview(URL.createObjectURL(file));
+    let aiNote: string | undefined;
+    let aiCost: AiUsageInfo | undefined;
+    if (aiReady.current && navigator.onLine) {
+      setState({ phase: 'reading', step: 1, total: 1, ai: true });
+      try {
+        const reading = await readMeterWithAi(await imageToJpegBase64(file), previousIndex);
+        const candidates: IndexCandidate[] = reading.candidates.map((c) => ({ value: c.value, raw: String(c.value), confidence: c.confidence === 'high' ? 1 : c.confidence === 'medium' ? 0.7 : 0.4, score: 0, deduced: false }));
+        setState({ phase: 'done', candidates, chosen: 0, usage: reading.usage });
+        onValue(candidates[0].value);
+        return;
+      } catch (e) {
+        if (e instanceof AiReadError) {
+          aiCost = e.usage ?? undefined;
+          aiNote = `Lecture par IA impossible (${e.message}). Lecture sur l'appareil à la place.`;
+        } else {
+          aiNote = "Lecture par IA indisponible. Lecture sur l'appareil à la place.";
+        }
+      }
+    }
     setState({ phase: 'reading', step: 0, total: 3 });
     try {
       const raster = await blobToRaster(file);
@@ -78,7 +107,7 @@ export default function MeterPhotoCapture({ previousIndex, onValue }: MeterPhoto
         });
         return;
       }
-      setState({ phase: 'done', candidates, chosen: 0 });
+      setState({ phase: 'done', candidates, chosen: 0, usage: aiCost, note: aiNote });
       onValue(candidates[0].value);
     } catch {
       setState({
@@ -152,7 +181,7 @@ export default function MeterPhotoCapture({ previousIndex, onValue }: MeterPhoto
       <div aria-live="polite" className="meter-photo-status">
         {reading && (
           <p className="meter-photo-msg">
-            Lecture de la photo, essai {Math.max(1, state.step)} sur {state.total}…
+            {state.ai ? "Lecture par l'IA…" : `Lecture de la photo, essai ${Math.max(1, state.step)} sur ${state.total}…`}
           </p>
         )}
         {state.phase === 'error' && (
@@ -168,6 +197,12 @@ export default function MeterPhotoCapture({ previousIndex, onValue }: MeterPhoto
                 Index lu : <strong className="mono">{formatNombreSouple(state.candidates[state.chosen].value, 3)} kWh</strong>.
                 Vérifiez-le avec la photo avant d'enregistrer.
               </p>
+              {state.note && <p className="meter-photo-note">{state.note}</p>}
+              {state.usage && (
+                <p className="meter-photo-note">
+                  Coût de cette lecture : {formatUsd(state.usage.costUsd)} ({state.usage.inputTokens} + {state.usage.outputTokens} jetons).
+                </p>
+              )}
               {state.candidates[state.chosen].deduced && (
                 <p className="meter-photo-note">Le dernier chiffre est lu comme la décimale.</p>
               )}

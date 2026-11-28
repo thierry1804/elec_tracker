@@ -11,6 +11,7 @@ import { downloadReportHtml } from '../../lib/reportExport';
 import { downloadReportPdf } from '../../lib/pdfExport';
 import { generateTextSummary, copyToClipboard } from '../../lib/clipboardSummary';
 import DeleteConfirmButton from '../DeleteConfirmButton';
+import AiReadingSettings from './AiReadingSettings';
 import { IconTrash } from '../nav/NavIcons';
 import '../Modal.css';
 import './Settings.css';
@@ -675,6 +676,8 @@ export default function SettingsPageContent({ activeTab }: SettingsPageContentPr
             )}
           </section>
         )}
+
+        {activeTab === 'avance' && <AiReadingSettings />}
 
         {activeTab === 'avance' && (
           <section className="settings-section settings-card" aria-labelledby="assistant-heading">
