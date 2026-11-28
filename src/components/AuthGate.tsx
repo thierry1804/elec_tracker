@@ -31,13 +31,64 @@ const LOGIN_ERRORS: Record<string, string> = {
   error: 'Une erreur est survenue. Réessayez.',
 };
 
-function Shell({ children }: { children: ReactNode }) {
+/** Compteur à rouleaux décoratif : la dernière case rouge est la décimale, comme sur un vrai compteur. */
+function MeterArt() {
+  const digits = ['0', '4', '8', '2', '7'];
   return (
-    <div className="auth-screen">
-      <div className="auth-card">
-        <h1 className="auth-title">ElecTracker</h1>
-        {children}
+    <div className="auth-meter" aria-hidden>
+      <div className="auth-meter-rollers">
+        {digits.map((d, i) => (
+          <span key={i} className="auth-roller">
+            {d}
+          </span>
+        ))}
+        <span className="auth-roller auth-roller--decimal">3</span>
       </div>
+      <span className="auth-meter-unit">kWh</span>
+    </div>
+  );
+}
+
+const IconBolt = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+    <path d="M13.5 2 5 13.5h5.5L9.5 22 19 9.5h-5.8z" />
+  </svg>
+);
+
+const POINTS = [
+  'Relevés, recharges et factures au même endroit, compteur prépayé ou postpayé.',
+  'Fonctionne hors ligne : vos saisies partent dès que le réseau revient.',
+  'Vos données restent à vous : chaque compte ne voit que les siennes.',
+];
+
+function Shell({ children, intro = false }: { children: ReactNode; intro?: boolean }) {
+  return (
+    <div className={`auth-screen${intro ? ' auth-screen--intro' : ''}`}>
+      {intro && (
+        <aside className="auth-brand">
+          <div className="auth-brand-top">
+            <span className="auth-logo">
+              <IconBolt />
+            </span>
+            <span className="auth-brand-name">ElecTracker</span>
+          </div>
+          <div className="auth-brand-body">
+            <h2 className="auth-headline">Sachez quand recharger, et pourquoi la facture bouge.</h2>
+            <MeterArt />
+            <ul className="auth-points">
+              {POINTS.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          </div>
+        </aside>
+      )}
+      <main className="auth-main">
+        <div className="auth-card">
+          {!intro && <h1 className="auth-title">ElecTracker</h1>}
+          {children}
+        </div>
+      </main>
     </div>
   );
 }
@@ -146,14 +197,18 @@ export default function AuthGate({ children }: { children: ReactNode }) {
 
   if (phase.name === 'login') {
     return (
-      <Shell>
-        <p className="auth-muted">Suivez votre consommation d&apos;électricité. Connectez-vous pour retrouver vos données sur tous vos appareils.</p>
-        {phase.message && (
-          <p className="auth-error" role="alert">
-            {phase.message}
-          </p>
-        )}
-        <GoogleSignInButton onCredential={onCredential} />
+      <Shell intro>
+        <div className="auth-login">
+          <h1 className="auth-title auth-title--lg">Connexion</h1>
+          <p className="auth-muted">Connectez-vous avec Google pour retrouver vos compteurs sur tous vos appareils.</p>
+          {phase.message && (
+            <p className="auth-error" role="alert">
+              {phase.message}
+            </p>
+          )}
+          <GoogleSignInButton onCredential={onCredential} />
+          <p className="auth-muted auth-fineprint">Accès réservé aux comptes autorisés. Nous ne lisons que votre adresse e-mail.</p>
+        </div>
       </Shell>
     );
   }

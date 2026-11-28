@@ -42,12 +42,12 @@ export default function GoogleSignInButton({ onCredential }: { onCredential: (cr
           auto_select: false,
         });
         window.google.accounts.id.renderButton(ref.current, {
-          theme: 'outline',
+          theme: document.documentElement.getAttribute('data-theme') === 'dark' ? 'filled_black' : 'outline',
           size: 'large',
           text: 'signin_with',
           shape: 'rectangular',
           locale: 'fr',
-          width: 280,
+          width: Math.min(360, Math.max(240, ref.current.clientWidth || 300)),
         });
       })
       .catch(() => {

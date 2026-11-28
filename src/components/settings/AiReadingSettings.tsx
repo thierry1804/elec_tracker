@@ -5,10 +5,23 @@ import {
   formatUsd,
   saveAiConfig,
   type AiConfig,
+  type AiModelInfo,
   type AiUsage,
 } from '../../lib/ai/meterAi';
+import './AiReadingSettings.css';
 
 const dateFmt = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+/** Photo réduite à 1280 px (~1 600 jetons) + consigne : ordre de grandeur d'une lecture, pour comparer les modèles. */
+const EST_INPUT = 2000;
+const EST_OUTPUT = 300;
+
+const estimate = (m: AiModelInfo) => (EST_INPUT * m.inputPerMTok + EST_OUTPUT * m.outputPerMTok) / 1_000_000;
+
+const splitLabel = (label: string): [string, string] => {
+  const i = label.indexOf(' (');
+  return i < 0 ? [label, ''] : [label.slice(0, i), label.slice(i + 2, -1)];
+};
 
 /** Lecture de l'index par IA (Claude) : activation, clé API (chiffrée côté serveur), modèle, coût de chaque appel. */
 export default function AiReadingSettings() {
@@ -16,6 +29,8 @@ export default function AiReadingSettings() {
   const [usage, setUsage] = useState<AiUsage | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [keyInput, setKeyInput] = useState('');
+  const [replacing, setReplacing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -50,20 +65,50 @@ export default function AiReadingSettings() {
   };
 
   const saveKey = async () => {
-    if (await apply({ apiKey: keyInput.trim() })) setKeyInput('');
+    if (await apply({ apiKey: keyInput.trim() })) {
+      setKeyInput('');
+      setReplacing(false);
+    }
   };
 
-  const model = config?.models.find((m) => m.id === config.model);
+  const removeKey = async () => {
+    if (await apply({ apiKey: null })) setConfirmDelete(false);
+  };
+
+  const status = !config ? null : config.enabled ? 'on' : config.hasKey ? 'off' : 'nokey';
+  const statusText = { on: 'Activée', off: 'Désactivée', nokey: 'Clé manquante' };
+  const showKeyForm = !!config && (!config.hasKey || replacing);
+  const quotaPct = config ? Math.min(100, Math.round((config.usedToday / Math.max(1, config.dailyLimit)) * 100)) : 0;
 
   return (
-    <section className="settings-section settings-card" aria-labelledby="ai-reading-heading">
-      <h3 id="ai-reading-heading" className="settings-card-title">
-        Lecture du compteur par IA
-      </h3>
-      <p className="settings-hint settings-hint-inline">
-        La photo est envoyée à votre serveur, qui la transmet à Claude (Anthropic) avec votre clé API, puis la jette. Chaque appel est facturé par
-        Anthropic : son coût est tracé ci-dessous. Désactivée, l'app lit la photo sur l'appareil.
-      </p>
+    <section className="settings-section settings-card ai-read" aria-labelledby="ai-reading-heading">
+      <header className="ai-read-head">
+        <div>
+          <h3 id="ai-reading-heading" className="settings-card-title">
+            Lecture du compteur par IA
+          </h3>
+          <p className="settings-hint settings-hint-inline">
+            Photographiez le compteur : Claude lit l&apos;index à votre place. La photo transite par votre serveur et n&apos;est jamais conservée. Désactivée, la
+            lecture se fait sur l&apos;appareil.
+          </p>
+        </div>
+        {config && (
+          <label className="ai-switch" htmlFor="ai-read-enabled">
+            <span className={`ai-pill ai-pill--${status}`}>{statusText[status!]}</span>
+            <input
+              id="ai-read-enabled"
+              type="checkbox"
+              role="switch"
+              className="ai-switch-input"
+              checked={config.enabled}
+              disabled={busy || (!config.hasKey && !config.enabled)}
+              onChange={(e) => void apply({ enabled: e.target.checked })}
+              aria-label="Activer la lecture par IA"
+            />
+            <span className="ai-switch-track" aria-hidden />
+          </label>
+        )}
+      </header>
 
       {!loaded && (
         <p className="settings-hint" role="status">
@@ -77,112 +122,187 @@ export default function AiReadingSettings() {
       )}
 
       {config && (
-        <div className="ai-settings-fields">
-          <div className="ai-field-row ai-field-row-toggle">
-            <label htmlFor="ai-read-enabled">Activer la lecture par IA</label>
-            <input
-              id="ai-read-enabled"
-              type="checkbox"
-              checked={config.enabled}
-              disabled={busy || (!config.hasKey && !config.enabled)}
-              onChange={(e) => void apply({ enabled: e.target.checked })}
-            />
-          </div>
-          {!config.hasKey && <p className="settings-hint">Enregistrez d'abord une clé API pour pouvoir l'activer.</p>}
-
-          <div className="ai-field-row">
-            <label htmlFor="ai-read-key">Clé API Anthropic</label>
-            {config.hasKey && (
-              <p className="settings-hint" role="status">
-                Clé enregistrée ({config.keyHint}), chiffrée en base. Elle n'est jamais réaffichée.
+        <>
+          <div className="ai-block">
+            <h4 className="ai-block-title">1. Clé API Anthropic</h4>
+            {config.hasKey && !replacing && (
+              <div className="ai-key-row">
+                <span className="ai-key-mask mono" aria-label={`Clé enregistrée se terminant par ${config.keyHint}`}>
+                  sk-ant-••••{config.keyHint}
+                </span>
+                <span className="settings-hint">Chiffrée en base, jamais réaffichée.</span>
+                <div className="ai-key-actions">
+                  <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => setReplacing(true)}>
+                    Remplacer
+                  </button>
+                  {confirmDelete ? (
+                    <>
+                      <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => setConfirmDelete(false)}>
+                        Annuler
+                      </button>
+                      <button type="button" className="btn btn-primary btn-sm ai-danger" disabled={busy} onClick={() => void removeKey()}>
+                        Supprimer, et désactiver
+                      </button>
+                    </>
+                  ) : (
+                    <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => setConfirmDelete(true)}>
+                      Supprimer
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+            {showKeyForm && (
+              <div className="ai-key-form">
+                <label htmlFor="ai-read-key" className="ai-sr">
+                  Clé API Anthropic
+                </label>
+                <input
+                  id="ai-read-key"
+                  type="password"
+                  className="ai-key-input mono"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="sk-ant-api03-…"
+                  value={keyInput}
+                  onChange={(e) => setKeyInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && keyInput.trim().length >= 20 && !busy) void saveKey();
+                  }}
+                />
+                <button type="button" className="btn btn-primary btn-sm" disabled={busy || keyInput.trim().length < 20} onClick={() => void saveKey()}>
+                  Enregistrer
+                </button>
+                {replacing && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => {
+                      setReplacing(false);
+                      setKeyInput('');
+                    }}
+                  >
+                    Annuler
+                  </button>
+                )}
+              </div>
+            )}
+            {!config.hasKey && (
+              <p className="settings-hint">
+                Créez une clé dans la console Anthropic (console.anthropic.com, rubrique « API keys »). Les appels sont facturés sur ce compte.
               </p>
             )}
-            <input
-              id="ai-read-key"
-              type="password"
-              autoComplete="off"
-              spellCheck={false}
-              placeholder={config.hasKey ? 'Remplacer la clé (sk-ant-…)' : 'sk-ant-…'}
-              value={keyInput}
-              onChange={(e) => setKeyInput(e.target.value)}
-            />
-            <div className="modal-actions">
-              {config.hasKey && (
-                <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => void apply({ apiKey: null })}>
-                  Supprimer la clé
-                </button>
-              )}
-              <button type="button" className="btn btn-primary btn-sm" disabled={busy || keyInput.trim().length < 20} onClick={() => void saveKey()}>
-                Enregistrer la clé
-              </button>
-            </div>
           </div>
 
-          <div className="ai-field-row">
-            <label htmlFor="ai-read-model">Modèle</label>
-            <select id="ai-read-model" value={config.model} disabled={busy} onChange={(e) => void apply({ model: e.target.value })}>
-              {config.models.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
+          <div className="ai-block">
+            <h4 className="ai-block-title">2. Modèle</h4>
+            <div className="ai-models" role="radiogroup" aria-label="Modèle utilisé">
+              {config.models.map((m) => {
+                const [name, desc] = splitLabel(m.label);
+                const selected = m.id === config.model;
+                return (
+                  <label key={m.id} className={`ai-model${selected ? ' is-selected' : ''}`}>
+                    <input
+                      type="radio"
+                      name="ai-read-model"
+                      className="ai-sr"
+                      checked={selected}
+                      disabled={busy}
+                      onChange={() => void apply({ model: m.id })}
+                    />
+                    <span className="ai-model-name">{name.replace('Claude ', '')}</span>
+                    <span className="ai-model-desc">{desc}</span>
+                    <span className="ai-model-cost mono">≈ {formatUsd(estimate(m))} / lecture</span>
+                    <span className="ai-model-rate">
+                      {m.inputPerMTok} $ / {m.outputPerMTok} $ par million de jetons
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+            <p className="settings-hint">Estimation pour une photo type ; le coût réel de chaque lecture est affiché après l&apos;appel et tracé ci-dessous.</p>
           </div>
-          {model && (
-            <p className="settings-hint">
-              Tarif : {model.inputPerMTok} $ par million de jetons en entrée, {model.outputPerMTok} $ en sortie. Aujourd'hui : {config.usedToday} lecture
-              {config.usedToday > 1 ? 's' : ''} sur {config.dailyLimit} autorisées.
-            </p>
-          )}
 
           {error && (
             <p className="settings-error" role="alert">
               {error}
             </p>
           )}
-        </div>
-      )}
 
-      {usage && (
-        <div className="ai-usage">
-          <h4 className="ai-usage-title">Coût des appels</h4>
-          <p className="settings-hint">
-            Ce mois : <strong>{formatUsd(usage.totals.month.costUsd)}</strong> pour {usage.totals.month.calls} appel
-            {usage.totals.month.calls > 1 ? 's' : ''}. Depuis le début : <strong>{formatUsd(usage.totals.all.costUsd)}</strong> ({usage.totals.all.calls}).
-            Estimation d'après les jetons ; la facture Anthropic fait foi.
-          </p>
-          {usage.calls.length > 0 && (
-            <div className="ai-usage-scroll">
-              <table className="ai-usage-table">
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Modèle</th>
-                    <th>Jetons (entrée / sortie)</th>
-                    <th>Coût</th>
-                    <th>Résultat</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {usage.calls.map((c) => (
-                    <tr key={c.id}>
-                      <td>{dateFmt.format(new Date(c.date))}</td>
-                      <td>{c.model.replace('claude-', '')}</td>
-                      <td className="mono">
-                        {c.inputTokens} / {c.outputTokens}
-                      </td>
-                      <td className="mono">{formatUsd(c.costUsd)}</td>
-                      <td>{c.status === 'ok' ? (c.resultValue ?? 'lu') : `échec (${c.errorCode})`}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => void refreshUsage()}>
-            Actualiser
-          </button>
-        </div>
+          <div className="ai-block">
+            <h4 className="ai-block-title">3. Consommation et coûts</h4>
+            {usage ? (
+              <>
+                <dl className="ai-figures">
+                  <div>
+                    <dt>Ce mois</dt>
+                    <dd className="mono">{formatUsd(usage.totals.month.costUsd)}</dd>
+                    <span>
+                      {usage.totals.month.calls} lecture{usage.totals.month.calls > 1 ? 's' : ''}
+                    </span>
+                  </div>
+                  <div>
+                    <dt>Depuis le début</dt>
+                    <dd className="mono">{formatUsd(usage.totals.all.costUsd)}</dd>
+                    <span>
+                      {usage.totals.all.calls} lecture{usage.totals.all.calls > 1 ? 's' : ''}
+                    </span>
+                  </div>
+                  <div>
+                    <dt>Aujourd&apos;hui</dt>
+                    <dd className="mono">
+                      {config.usedToday} / {config.dailyLimit}
+                    </dd>
+                    <div className="ai-quota" role="progressbar" aria-valuemin={0} aria-valuemax={config.dailyLimit} aria-valuenow={config.usedToday} aria-label="Lectures du jour">
+                      <span style={{ width: `${quotaPct}%` }} />
+                    </div>
+                  </div>
+                </dl>
+                <p className="settings-hint">Estimation d&apos;après les jetons facturés ; la facture Anthropic fait foi.</p>
+                {usage.calls.length > 0 ? (
+                  <details className="ai-calls">
+                    <summary>Derniers appels ({usage.calls.length})</summary>
+                    <div className="ai-usage-scroll">
+                      <table className="ai-usage-table">
+                        <thead>
+                          <tr>
+                            <th>Date</th>
+                            <th>Modèle</th>
+                            <th>Jetons</th>
+                            <th>Coût</th>
+                            <th>Résultat</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {usage.calls.map((c) => (
+                            <tr key={c.id}>
+                              <td>{dateFmt.format(new Date(c.date))}</td>
+                              <td>{c.model.replace('claude-', '')}</td>
+                              <td className="mono">
+                                {c.inputTokens} + {c.outputTokens}
+                              </td>
+                              <td className="mono">{formatUsd(c.costUsd)}</td>
+                              <td className={c.status === 'ok' ? '' : 'ai-fail'}>
+                                {c.status === 'ok' ? `${c.resultValue ?? 'lu'} kWh` : `échec (${c.errorCode})`}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => void refreshUsage()}>
+                      Actualiser
+                    </button>
+                  </details>
+                ) : (
+                  <p className="settings-hint">Aucune lecture pour l&apos;instant.</p>
+                )}
+              </>
+            ) : (
+              <p className="settings-hint">Coûts indisponibles pour le moment.</p>
+            )}
+          </div>
+        </>
       )}
     </section>
   );
