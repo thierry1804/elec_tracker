@@ -49,6 +49,41 @@ function MeterArt() {
   );
 }
 
+/** Illustration de l'écran de chargement : pylônes, compteur et données qui montent vers le cloud. */
+function SyncArt({ syncing }: { syncing: boolean }) {
+  return (
+    <svg className={`auth-boot-art${syncing ? ' is-syncing' : ''}`} viewBox="0 0 320 220" fill="none" aria-hidden>
+      {/* lignes électriques */}
+      <path className="boot-wire" d="M0 70 Q40 90 80 70 T160 70 T240 70 T320 70" />
+      <path className="boot-wire" d="M0 84 Q40 104 80 84 T160 84 T240 84 T320 84" />
+      {/* pylônes */}
+      <g className="boot-pylon">
+        <path d="M30 60 L18 170 M30 60 L42 170 M23 110 H37 M26 85 H34 M30 60 V52 M22 60 H38" />
+        <path d="M290 60 L278 170 M290 60 L302 170 M283 110 H297 M286 85 H294 M290 60 V52 M282 60 H298" />
+      </g>
+      {/* sol */}
+      <path className="boot-ground" d="M0 190 H320" />
+      {/* nuage */}
+      <g className="boot-cloud">
+        <path d="M122 46 a14 14 0 0 1 4-27 a20 20 0 0 1 38-3 a16 16 0 0 1 8 30 z" />
+      </g>
+      {/* données qui montent */}
+      <g className="boot-packets">
+        <rect x="146" y="64" width="6" height="6" rx="1.5" />
+        <rect x="160" y="64" width="6" height="6" rx="1.5" />
+        <rect x="174" y="64" width="6" height="6" rx="1.5" />
+      </g>
+      {/* compteur */}
+      <rect className="boot-meter" x="106" y="96" width="108" height="86" rx="12" />
+      <rect className="boot-screen" x="118" y="108" width="84" height="26" rx="5" />
+      <text className="boot-digits" x="160" y="127" textAnchor="middle">04827<tspan className="boot-dec">3</tspan></text>
+      <circle className="boot-dial" cx="160" cy="157" r="14" />
+      <path className="boot-needle" d="M160 157 L160 146" />
+      <path className="boot-bolt" d="M184 150 l-6 10 h5 l-3 9 l9 -12 h-5 z" />
+    </svg>
+  );
+}
+
 const IconBolt = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
     <path d="M13.5 2 5 13.5h5.5L9.5 22 19 9.5h-5.8z" />
@@ -186,12 +221,16 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   );
 
   if (phase.name === 'loading' || phase.name === 'syncing') {
+    const syncing = phase.name === 'syncing';
     return (
-      <Shell>
-        <p className="auth-muted" role="status">
-          {phase.name === 'syncing' ? 'Synchronisation de vos données…' : 'Chargement…'}
+      <div className="auth-boot" role="status" aria-live="polite">
+        <SyncArt syncing={syncing} />
+        <p className="auth-boot-title">{syncing ? 'Synchronisation en cours' : 'Ouverture de l’application'}</p>
+        <p className="auth-boot-sub">
+          {syncing ? 'Récupération de vos compteurs et relevés…' : 'Vérification de votre session…'}
         </p>
-      </Shell>
+        <span className="auth-boot-bar" aria-hidden="true" />
+      </div>
     );
   }
 
