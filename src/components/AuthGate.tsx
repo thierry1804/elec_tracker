@@ -31,24 +31,6 @@ const LOGIN_ERRORS: Record<string, string> = {
   error: 'Une erreur est survenue. Réessayez.',
 };
 
-/** Compteur à rouleaux décoratif : la dernière case rouge est la décimale, comme sur un vrai compteur. */
-function MeterArt() {
-  const digits = ['0', '4', '8', '2', '7'];
-  return (
-    <div className="auth-meter" aria-hidden>
-      <div className="auth-meter-rollers">
-        {digits.map((d, i) => (
-          <span key={i} className="auth-roller">
-            {d}
-          </span>
-        ))}
-        <span className="auth-roller auth-roller--decimal">3</span>
-      </div>
-      <span className="auth-meter-unit">kWh</span>
-    </div>
-  );
-}
-
 /** Illustration de l'écran de chargement : pylônes, compteur et données qui montent vers le cloud. */
 function SyncArt({ syncing }: { syncing: boolean }) {
   return (
@@ -110,39 +92,101 @@ const IconBolt = () => (
   </svg>
 );
 
-const POINTS = [
-  'Relevés, recharges et factures au même endroit, compteur prépayé ou postpayé.',
-  'Fonctionne hors ligne : vos saisies partent dès que le réseau revient.',
-  'Vos données restent à vous : chaque compte ne voit que les siennes.',
-];
-
-function Shell({ children, intro = false }: { children: ReactNode; intro?: boolean }) {
+function Shell({ children }: { children: ReactNode }) {
   return (
-    <div className={`auth-screen${intro ? ' auth-screen--intro' : ''}`}>
-      {intro && (
-        <aside className="auth-brand">
-          <div className="auth-brand-top">
-            <span className="auth-logo">
-              <IconBolt />
-            </span>
-            <span className="auth-brand-name">ElecTracker</span>
-          </div>
-          <div className="auth-brand-body">
-            <h2 className="auth-headline">Sachez quand recharger, et pourquoi la facture bouge.</h2>
-            <MeterArt />
-            <ul className="auth-points">
-              {POINTS.map((t) => (
-                <li key={t}>{t}</li>
-              ))}
-            </ul>
-          </div>
-        </aside>
-      )}
+    <div className="auth-screen">
       <main className="auth-main">
         <div className="auth-card">
-          {!intro && <h1 className="auth-title">ElecTracker</h1>}
+          <h1 className="auth-title">ElecTracker</h1>
           {children}
         </div>
+      </main>
+    </div>
+  );
+}
+
+/** Écran de connexion : trois réponses d'exemple, puis l'action collée en bas (zone du pouce). */
+function LoginScreen({ message, onCredential }: { message?: string; onCredential: (credential: string) => void }) {
+  return (
+    <div className="login">
+      <header className="login-bar">
+        <span className="login-mark">
+          <IconBolt />
+        </span>
+        <span className="login-name">ElecTracker</span>
+      </header>
+
+      <main className="login-main">
+        <div className="login-story">
+          <h1 className="login-title">Sachez quand recharger, et pourquoi la facture bouge.</h1>
+          <p className="login-example">Exemple de ce que vous verrez</p>
+          <dl className="answers">
+            <div className="answer">
+              <dt>Combien il me reste ?</dt>
+              <dd>
+                <span className="rollers" role="img" aria-label="7">
+                  <span className="roller" aria-hidden>
+                    7
+                  </span>
+                </span>
+                <span className="answer-unit">jours</span>
+                <span className="answer-note">12 400 Ar de crédit</span>
+              </dd>
+            </div>
+            <div className="answer">
+              <dt>Quand recharger ?</dt>
+              <dd>
+                <span className="answer-word">Jeudi</span>
+                <span className="answer-note">avant que le crédit ne tombe à zéro</span>
+              </dd>
+            </div>
+            <div className="answer">
+              <dt>Pourquoi la facture bouge ?</dt>
+              <dd>
+                <span className="rollers" role="img" aria-label="plus 0,4">
+                  <span className="roller-sign" aria-hidden>
+                    +
+                  </span>
+                  <span className="roller" aria-hidden>
+                    0
+                  </span>
+                  <span className="roller-sep" aria-hidden>
+                    ,
+                  </span>
+                  <span className="roller roller--decimal" aria-hidden>
+                    4
+                  </span>
+                </span>
+                <span className="answer-unit">kWh par jour</span>
+                <span className="answer-note">par rapport à la semaine passée</span>
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        <section className="login-action" aria-labelledby="login-heading">
+          <h2 id="login-heading" className="login-action-title">
+            Connexion ou création de compte
+          </h2>
+          <p className="login-action-lead">Votre compte est créé à la première connexion.</p>
+          {message && (
+            <p className="auth-error" role="alert">
+              {message}
+            </p>
+          )}
+          <GoogleSignInButton onCredential={onCredential} />
+          <p className="login-legal">
+            Nous ne lisons que votre e-mail. En continuant, vous acceptez les{' '}
+            <a href="https://elec.haythi.mg/conditions" target="_blank" rel="noopener noreferrer">
+              Conditions
+            </a>{' '}
+            et la{' '}
+            <a href="https://elec.haythi.mg/confidentialite" target="_blank" rel="noopener noreferrer">
+              Confidentialité
+            </a>
+            .
+          </p>
+        </section>
       </main>
     </div>
   );
@@ -260,34 +304,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   }
 
   if (phase.name === 'login') {
-    return (
-      <Shell intro>
-        <div className="auth-login">
-          <h1 className="auth-title auth-title--lg">Connexion ou création de compte</h1>
-          <p className="auth-muted">
-            Continuez avec Google : votre compte est créé à la première connexion, et vos compteurs vous suivent sur tous vos appareils.
-          </p>
-          {phase.message && (
-            <p className="auth-error" role="alert">
-              {phase.message}
-            </p>
-          )}
-          <GoogleSignInButton onCredential={onCredential} />
-          <p className="auth-muted auth-fineprint">Nous ne lisons que votre adresse e-mail.</p>
-          <p className="auth-muted auth-fineprint auth-legal">
-            En continuant, vous acceptez les{' '}
-            <a href="https://elec.haythi.mg/conditions" target="_blank" rel="noopener noreferrer">
-              Conditions d&apos;utilisation
-            </a>{' '}
-            et la{' '}
-            <a href="https://elec.haythi.mg/confidentialite" target="_blank" rel="noopener noreferrer">
-              Politique de confidentialité
-            </a>
-            .
-          </p>
-        </div>
-      </Shell>
-    );
+    return <LoginScreen message={phase.message} onCredential={onCredential} />;
   }
 
   if (phase.name === 'import') {

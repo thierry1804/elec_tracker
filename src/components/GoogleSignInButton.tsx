@@ -47,7 +47,7 @@ export default function GoogleSignInButton({ onCredential }: { onCredential: (cr
           text: 'continue_with',
           shape: 'rectangular',
           locale: 'fr',
-          width: Math.min(360, Math.max(240, ref.current.clientWidth || 300)),
+          width: Math.min(400, Math.max(240, ref.current.clientWidth || 300)),
         });
       })
       .catch(() => {
