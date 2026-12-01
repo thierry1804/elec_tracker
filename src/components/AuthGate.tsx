@@ -168,7 +168,6 @@ function LoginScreen({ message, onCredential }: { message?: string; onCredential
           <h2 id="login-heading" className="login-action-title">
             Connexion ou création de compte
           </h2>
-          <p className="login-action-lead">Votre compte est créé à la première connexion.</p>
           {message && (
             <p className="auth-error" role="alert">
               {message}
@@ -176,7 +175,7 @@ function LoginScreen({ message, onCredential }: { message?: string; onCredential
           )}
           <GoogleSignInButton onCredential={onCredential} />
           <p className="login-legal">
-            Nous ne lisons que votre e-mail. En continuant, vous acceptez les{' '}
+            Compte créé à la première connexion, nous ne lisons que votre e-mail. En continuant, vous acceptez les{' '}
             <a href="https://elec.haythi.mg/conditions" target="_blank" rel="noopener noreferrer">
               Conditions
             </a>{' '}
