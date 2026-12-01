@@ -258,6 +258,11 @@ export default function AiReadingSettings() {
                     </div>
                   </div>
                 </dl>
+                {config.monthlyLimit != null && (
+                  <p className="settings-hint" role="status">
+                    Plan gratuit : {config.usedThisMonth ?? 0} / {config.monthlyLimit} lectures ce mois-ci. Le premium les rend illimitées.
+                  </p>
+                )}
                 <p className="settings-hint">Estimation d&apos;après les jetons facturés ; la facture Anthropic fait foi.</p>
                 {usage.calls.length > 0 ? (
                   <details className="ai-calls">

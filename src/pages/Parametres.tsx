@@ -12,6 +12,7 @@ const TAB_LEADS: Record<SettingsTabId, string> = {
   alertes: 'Rappels, objectifs et notes du mois.',
   donnees: 'Export, import et sauvegarde de vos données.',
   avance: 'Prévision IA optionnelle (clé API).',
+  abonnement: 'Votre plan, ses limites et le passage au premium.',
 };
 
 const TAB_IDS = Object.keys(TAB_LEADS) as SettingsTabId[];
@@ -30,7 +31,7 @@ export default function Parametres() {
         <aside className="settings-sidebar">
           <SettingsTabs activeTab={activeTab} onTabChange={setActiveTab} />
         </aside>
-        <SettingsPageContent activeTab={activeTab} />
+        <SettingsPageContent activeTab={activeTab} onOpenTab={setActiveTab} />
       </div>
     </div>
   );

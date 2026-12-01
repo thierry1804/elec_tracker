@@ -14,7 +14,7 @@ import {
 } from '../lib/reminders';
 import { useApp } from '../context/AppContext';
 
-export type SettingsTabId = 'general' | 'compteurs' | 'alertes' | 'donnees' | 'avance';
+export type SettingsTabId = 'general' | 'compteurs' | 'alertes' | 'donnees' | 'avance' | 'abonnement';
 
 export function useSettingsPage() {
   const { data, replaceData, mergeAndSetData } = useApp();

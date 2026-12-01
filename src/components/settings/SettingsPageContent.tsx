@@ -12,6 +12,8 @@ import { downloadReportPdf } from '../../lib/pdfExport';
 import { generateTextSummary, copyToClipboard } from '../../lib/clipboardSummary';
 import DeleteConfirmButton from '../DeleteConfirmButton';
 import AiReadingSettings from './AiReadingSettings';
+import BillingSettings from './BillingSettings';
+import { canAddCompteur, fetchBilling, type Billing } from '../../lib/billing';
 import { IconTrash } from '../nav/NavIcons';
 import '../Modal.css';
 import './Settings.css';
@@ -131,10 +133,22 @@ const IconFileReport = () => (
 
 export interface SettingsPageContentProps {
   activeTab: SettingsTabId;
+  /** Ouvre un autre onglet (ex. renvoyer vers l'abonnement depuis la limite de compteurs). */
+  onOpenTab?: (tab: SettingsTabId) => void;
 }
 
-export default function SettingsPageContent({ activeTab }: SettingsPageContentProps) {
+export default function SettingsPageContent({ activeTab, onOpenTab }: SettingsPageContentProps) {
   const embeddedAi = useEmbeddedAi();
+  const [billing, setBilling] = useState<Billing | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void fetchBilling().then((b) => {
+      if (alive) setBilling(b);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const [reportLoading, setReportLoading] = useState<'html' | 'pdf' | null>(null);
   const [newCompteurNom, setNewCompteurNom] = useState('');
   const [newCompteurMode, setNewCompteurMode] = useState<CompteurMode>('prepaye');
@@ -350,6 +364,7 @@ export default function SettingsPageContent({ activeTab }: SettingsPageContentPr
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
+                  disabled={!canAddCompteur(billing, 1 + (currentSettings.compteurs ?? []).length)}
                   onClick={() => {
                     const nom = newCompteurNom.trim();
                     if (!nom) return;
@@ -366,6 +381,16 @@ export default function SettingsPageContent({ activeTab }: SettingsPageContentPr
                   + Ajouter
                 </button>
               </div>
+              {!canAddCompteur(billing, 1 + (currentSettings.compteurs ?? []).length) && (
+                <p className="settings-hint" role="status">
+                  Le plan gratuit est limité à {billing?.limits.maxCompteurs} compteur.{' '}
+                  {onOpenTab && (
+                    <button type="button" className="btn-link" onClick={() => onOpenTab('abonnement')}>
+                      Passer au premium
+                    </button>
+                  )}
+                </p>
+              )}
               <div className="settings-compteur-list">
                 <div className="settings-compteur-row">
                   <CompteurModeRow
@@ -678,6 +703,7 @@ export default function SettingsPageContent({ activeTab }: SettingsPageContentPr
         )}
 
         {activeTab === 'avance' && <AiReadingSettings />}
+        {activeTab === 'abonnement' && <BillingSettings />}
 
         {activeTab === 'avance' && (
           <section className="settings-section settings-card" aria-labelledby="assistant-heading">

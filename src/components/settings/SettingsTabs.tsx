@@ -8,6 +8,7 @@ const TABS: { id: SettingsTabId; label: string }[] = [
   { id: 'alertes', label: 'Alertes' },
   { id: 'donnees', label: 'Données' },
   { id: 'avance', label: 'Avancé' },
+  { id: 'abonnement', label: 'Abonnement' },
 ];
 
 export interface SettingsTabsProps {

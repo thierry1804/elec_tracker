@@ -15,6 +15,9 @@ export interface AiConfig {
   models: AiModelInfo[];
   dailyLimit: number;
   usedToday: number;
+  /** Plafond du plan gratuit (`null` = illimité) et lectures déjà faites ce mois-ci. */
+  monthlyLimit?: number | null;
+  usedThisMonth?: number;
 }
 
 export interface AiCallRow {
