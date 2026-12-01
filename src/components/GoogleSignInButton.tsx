@@ -44,7 +44,7 @@ export default function GoogleSignInButton({ onCredential }: { onCredential: (cr
         window.google.accounts.id.renderButton(ref.current, {
           theme: document.documentElement.getAttribute('data-theme') === 'dark' ? 'filled_black' : 'outline',
           size: 'large',
-          text: 'signin_with',
+          text: 'continue_with',
           shape: 'rectangular',
           locale: 'fr',
           width: Math.min(360, Math.max(240, ref.current.clientWidth || 300)),

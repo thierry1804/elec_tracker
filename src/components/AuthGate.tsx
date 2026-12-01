@@ -25,7 +25,7 @@ type Phase =
   | { name: 'ready'; email: string; offline: boolean };
 
 const LOGIN_ERRORS: Record<string, string> = {
-  forbidden: "Ce compte Google n'est pas autorisé à utiliser ElecTracker.",
+  forbidden: "Ce compte Google ne peut pas se connecter pour le moment. Réessayez avec un autre compte.",
   invalid: 'Connexion Google refusée. Réessayez.',
   offline: 'Serveur injoignable. Vérifiez votre connexion.',
   error: 'Une erreur est survenue. Réessayez.',
@@ -84,6 +84,26 @@ function SyncArt({ syncing }: { syncing: boolean }) {
   );
 }
 
+/** Accueil d'un compte qui vient d'être créé : ce que contient le plan gratuit, une fois, fermable. */
+function WelcomeNotice({ onClose }: { onClose: () => void }) {
+  return (
+    <aside className="welcome-notice" role="status" aria-live="polite">
+      <p className="welcome-notice-title">Bienvenue sur ElecTracker</p>
+      <p className="welcome-notice-text">
+        Votre compte est créé en plan gratuit : 1 compteur et 5 lectures par IA par mois. Le premium lève ces limites.
+      </p>
+      <div className="welcome-notice-actions">
+        <a className="btn btn-secondary btn-sm" href="#/parametres?onglet=abonnement" onClick={onClose}>
+          Voir le premium
+        </a>
+        <button type="button" className="btn btn-primary btn-sm" onClick={onClose}>
+          Compris
+        </button>
+      </div>
+    </aside>
+  );
+}
+
 const IconBolt = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
     <path d="M13.5 2 5 13.5h5.5L9.5 22 19 9.5h-5.8z" />
@@ -130,6 +150,8 @@ function Shell({ children, intro = false }: { children: ReactNode; intro?: boole
 
 export default function AuthGate({ children }: { children: ReactNode }) {
   const [phase, setPhase] = useState<Phase>({ name: 'loading' });
+  /** Compte créé à l'instant : affiche une fois l'accueil du plan gratuit. */
+  const [welcome, setWelcome] = useState(false);
   const booted = useRef(false);
 
   const finishSync = useCallback(async (email: string, offline: boolean) => {
@@ -188,7 +210,10 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   const onCredential = useCallback(
     async (credential: string) => {
       const res = await loginWithGoogle(credential);
-      if (res.ok) await proceed(res.email);
+      if (res.ok) {
+        if (res.created) setWelcome(true);
+        await proceed(res.email);
+      }
       else setPhase({ name: 'login', message: LOGIN_ERRORS[res.reason] });
     },
     [proceed],
@@ -238,15 +263,28 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     return (
       <Shell intro>
         <div className="auth-login">
-          <h1 className="auth-title auth-title--lg">Connexion</h1>
-          <p className="auth-muted">Connectez-vous avec Google pour retrouver vos compteurs sur tous vos appareils.</p>
+          <h1 className="auth-title auth-title--lg">Connexion ou création de compte</h1>
+          <p className="auth-muted">
+            Continuez avec Google : votre compte est créé à la première connexion, et vos compteurs vous suivent sur tous vos appareils.
+          </p>
           {phase.message && (
             <p className="auth-error" role="alert">
               {phase.message}
             </p>
           )}
           <GoogleSignInButton onCredential={onCredential} />
-          <p className="auth-muted auth-fineprint">Accès réservé aux comptes autorisés. Nous ne lisons que votre adresse e-mail.</p>
+          <p className="auth-muted auth-fineprint">Nous ne lisons que votre adresse e-mail.</p>
+          <p className="auth-muted auth-fineprint auth-legal">
+            En continuant, vous acceptez les{' '}
+            <a href="https://elec.haythi.mg/conditions" target="_blank" rel="noopener noreferrer">
+              Conditions d&apos;utilisation
+            </a>{' '}
+            et la{' '}
+            <a href="https://elec.haythi.mg/confidentialite" target="_blank" rel="noopener noreferrer">
+              Politique de confidentialité
+            </a>
+            .
+          </p>
         </div>
       </Shell>
     );
@@ -300,5 +338,10 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     );
   }
 
-  return <AuthContext.Provider value={authValue!}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={authValue!}>
+      {children}
+      {welcome && <WelcomeNotice onClose={() => setWelcome(false)} />}
+    </AuthContext.Provider>
+  );
 }

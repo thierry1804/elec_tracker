@@ -388,3 +388,44 @@
   .auth-boot-bar::after, .boot-needle, .boot-cloud, .boot-packets rect { animation: none; }
   .boot-packets rect { opacity: 1; }
 }
+
+.auth-legal a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+/* Accueil d'un compte qui vient d'être créé */
+.welcome-notice {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  width: min(calc(100% - 2rem), 26rem);
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem 1.1rem;
+  background: var(--surface-raised);
+  color: var(--text);
+  border: 1px solid var(--accent-border, var(--border));
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+.welcome-notice-title {
+  margin: 0;
+  font-weight: 700;
+}
+
+.welcome-notice-text {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.welcome-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}

@@ -17,14 +17,14 @@ export async function fetchMe(): Promise<MeResult> {
 }
 
 export type LoginResult =
-  | { ok: true; email: string }
+  | { ok: true; email: string; /** Premier passage : le compte vient d'être créé. */ created: boolean }
   | { ok: false; reason: 'forbidden' | 'invalid' | 'offline' | 'error' };
 
 /** Échange l'ID token Google contre une session (cookie posé par l'API). */
 export async function loginWithGoogle(credential: string): Promise<LoginResult> {
   try {
     const r = await apiRequest('POST', '/auth/google', { credential }, 'application/json');
-    if (r.status === 200 && typeof r.data?.email === 'string') return { ok: true, email: r.data.email };
+    if (r.status === 200 && typeof r.data?.email === 'string') return { ok: true, email: r.data.email, created: r.data.created === true };
     if (r.status === 403) return { ok: false, reason: 'forbidden' };
     if (r.status === 401 || r.status === 422) return { ok: false, reason: 'invalid' };
     return { ok: false, reason: 'error' };
