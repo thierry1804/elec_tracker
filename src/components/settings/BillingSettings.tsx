@@ -1,7 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
+  DURATIONS,
   daysLeft,
   fetchBilling,
+  initialMonths,
   METHOD_LABELS,
   priceFor,
   requestPremium,
@@ -13,7 +16,7 @@ import { formatMontant } from '../../lib/format';
 import './BillingSettings.css';
 
 const dateFmt = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
-const DURATIONS = [1, 3, 6, 12] as const;
+
 const STATUS_LABEL: Record<PaymentRequestRow['status'], string> = {
   pending: 'En attente de validation',
   approved: 'Validée',
@@ -37,7 +40,8 @@ const PREMIUM_FEATURES = [
 export default function BillingSettings() {
   const [billing, setBilling] = useState<Billing | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [months, setMonths] = useState<number>(3);
+  const [params] = useSearchParams();
+  const [months, setMonths] = useState<number>(() => initialMonths(params.get('duree')));
   const [method, setMethod] = useState<PaymentMethod>('mvola');
   const [reference, setReference] = useState('');
   const [busy, setBusy] = useState(false);

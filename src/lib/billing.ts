@@ -71,3 +71,11 @@ export function daysLeft(billing: Billing, now: Date = new Date()): number | nul
   if (billing.plan !== 'premium' || !billing.planUntil) return null;
   return Math.max(0, Math.ceil((new Date(billing.planUntil).getTime() - now.getTime()) / 86_400_000));
 }
+
+export const DURATIONS = [1, 3, 6, 12] as const;
+
+/** Durée demandée par un lien (`?duree=12`) ; 3 mois par défaut ou si la valeur est inconnue. */
+export function initialMonths(raw: string | null): number {
+  const n = Number(raw);
+  return (DURATIONS as readonly number[]).includes(n) ? n : 3;
+}

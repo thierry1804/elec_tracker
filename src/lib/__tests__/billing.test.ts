@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canAddCompteur, daysLeft, priceFor, type Billing } from '../billing';
+import { canAddCompteur, daysLeft, initialMonths, priceFor, type Billing } from '../billing';
 
 const prices = { monthAr: 4000, yearAr: 40000 };
 const base: Billing = {
@@ -43,5 +43,17 @@ describe('daysLeft', () => {
   it("renvoie null sans échéance ou en gratuit", () => {
     expect(daysLeft({ ...base, plan: 'premium', planUntil: null }, now)).toBeNull();
     expect(daysLeft(base, now)).toBeNull();
+  });
+});
+
+describe('initialMonths', () => {
+  it('reprend la durée du lien quand elle est proposée', () => {
+    expect(initialMonths('1')).toBe(1);
+    expect(initialMonths('12')).toBe(12);
+  });
+  it('retombe sur 3 mois si absente ou inconnue', () => {
+    expect(initialMonths(null)).toBe(3);
+    expect(initialMonths('7')).toBe(3);
+    expect(initialMonths('abc')).toBe(3);
   });
 });
