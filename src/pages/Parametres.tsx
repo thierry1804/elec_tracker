@@ -11,7 +11,7 @@ const TAB_LEADS: Record<SettingsTabId, string> = {
   compteurs: 'Gérez plusieurs compteurs, prépayés ou postpayés.',
   alertes: 'Rappels, objectifs et notes du mois.',
   donnees: 'Export, import et sauvegarde de vos données.',
-  avance: 'Prévision IA optionnelle (clé API).',
+  avance: 'Lecture du compteur par IA et assistant local.',
   abonnement: 'Votre plan, ses limites et le passage au premium.',
 };
 

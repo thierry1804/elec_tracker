@@ -501,3 +501,291 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ───── Passe de finition : lisibilité, largeur utile, onglets, compteurs, données ───── */
+
+/* Lisibilité : titres nets, aides lisibles */
+.parametres .settings-card-title {
+  font-size: 0.9375rem !important;
+  color: var(--text) !important;
+}
+
+.parametres .settings-card-title-with-icon svg {
+  color: var(--accent);
+}
+
+.parametres .settings-hint,
+.parametres .backup-last-save {
+  font-size: 0.8125rem !important;
+  color: var(--label) !important;
+}
+
+.parametres .settings-hint.settings-hint-warning {
+  color: var(--color-warning, #b45309) !important;
+}
+
+.parametres .settings-tab-btn:not(.settings-tab-btn--active) {
+  color: var(--label);
+}
+
+.parametres .ai-field-row input,
+.parametres .ai-field-row select,
+.parametres .objective-field-input {
+  min-height: 2.5rem;
+  font-size: 0.875rem;
+}
+
+.parametres .theme-toggle + .settings-hint {
+  margin-top: 0.6rem;
+}
+
+/* Données : actions regroupées et nommées */
+.parametres .backup-groups {
+  display: grid;
+}
+
+.parametres .backup-group {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.parametres .backup-group:last-child {
+  padding-bottom: 0;
+}
+
+.parametres .backup-group h4 {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.parametres .backup-group p {
+  margin: 0.15rem 0 0;
+  color: var(--label);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.parametres .backup-group-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.parametres .backup-group-actions .backup-btn {
+  flex: 1 1 8rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.parametres .backup-group-actions .backup-btn svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+/* Compteurs : formulaire d'ajout et liste alignés */
+.parametres .settings-compteur-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+}
+
+.parametres .settings-compteur-add input {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+.parametres .settings-compteur-add .settings-compteur-mode {
+  width: 100%;
+  max-width: none;
+}
+
+.parametres .settings-compteur-add .btn {
+  min-height: 2.5rem;
+  padding-inline: 1rem;
+}
+
+.parametres .settings-compteur-list {
+  border-color: var(--border);
+}
+
+.parametres .settings-compteur-row {
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-bottom-color: var(--border);
+}
+
+@media (max-width: 640px) {
+  .parametres .settings-compteur-row .settings-compteur-name {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .parametres .settings-compteur-row .settings-compteur-mode {
+    flex: 1 1 8rem;
+    width: auto;
+    max-width: none;
+  }
+
+  /* Les six onglets sont tous visibles : grille 3 × 2 */
+  .parametres .settings-tabs {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.35rem;
+    overflow: visible;
+    border-bottom: none;
+  }
+
+  .parametres .settings-tab-btn {
+    min-height: 2.5rem;
+    margin: 0;
+    padding: 0.45rem 0.25rem;
+    text-align: center;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  .parametres .settings-tab-btn--active {
+    border-color: var(--accent);
+    background: var(--surface-raised);
+  }
+}
+
+@media (min-width: 641px) {
+  /* Largeur de lecture : plus de cartes étirées avec de petits champs perdus */
+  .parametres .settings-shell {
+    grid-template-columns: 11rem minmax(0, 52rem);
+    column-gap: 2rem;
+  }
+
+  .parametres .settings-tab-btn {
+    padding-block: 0.65rem;
+    font-size: 0.875rem;
+  }
+
+  .parametres .settings-card {
+    padding: 1.5rem 1.75rem;
+  }
+
+  /* Réglages en lignes : libellé à gauche, contrôle à droite */
+  .parametres .settings-field-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .parametres .ai-field-row:not(.ai-field-row-toggle) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 18rem;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.7rem 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .parametres .settings-field-grid .ai-field-row:last-child:nth-child(odd) {
+    grid-column: auto;
+    max-width: none;
+  }
+
+  .parametres .ai-field-row:not(.ai-field-row-toggle) label {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--text);
+  }
+
+  .parametres .ai-field-row:not(.ai-field-row-toggle) :is(input, select) {
+    width: 100%;
+    max-width: none;
+  }
+
+  .parametres .settings-compteur-add {
+    grid-template-columns: minmax(0, 1fr) 10rem auto;
+  }
+
+  .parametres .settings-compteur-add input {
+    grid-column: auto;
+  }
+
+  .parametres .settings-compteur-row {
+    flex-wrap: wrap;
+  }
+
+  .parametres .settings-compteur-row .settings-compteur-name {
+    flex: 1 1 12rem;
+  }
+
+  /* La ligne principale n'a pas de corbeille : on réserve sa place pour aligner les colonnes */
+  .parametres .settings-compteur-row:first-child::after {
+    content: '';
+    width: 2.25rem;
+  }
+
+  .parametres .backup-group {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    align-items: center;
+    gap: 1.5rem;
+  }
+}
+
+/* Alertes : mêmes lignes « libellé à gauche, champ à droite » que les autres onglets */
+.parametres .reminder-days-field,
+.parametres .objective-field-row {
+  border-top: 1px solid var(--border);
+  padding: 0.7rem 0;
+}
+
+.parametres .reminder-days-field + .settings-hint {
+  margin-top: 0;
+}
+
+.parametres .reminder-days-input,
+.parametres .objective-field-row .objective-field-input {
+  min-height: 2.5rem;
+}
+
+@media (min-width: 641px) {
+  .parametres .reminder-days-field,
+  .parametres .objective-field-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 18rem;
+    align-items: center;
+    gap: 1rem;
+    margin: 0;
+  }
+
+  .parametres .objective-fields {
+    display: grid;
+    gap: 0;
+  }
+
+  .parametres .reminder-days-field .reminder-days-label,
+  .parametres .objective-field-row .objective-field-label {
+    font-size: 0.875rem;
+    color: var(--text);
+  }
+
+  .parametres .reminder-days-field .reminder-days-input,
+  .parametres .objective-field-row .objective-field-input {
+    width: 100%;
+    max-width: none;
+  }
+
+  .parametres .billing-form .ai-settings-fields {
+    gap: 0;
+  }
+}
+
+.parametres #billing-plan {
+  margin-bottom: 0.75rem !important;
+}

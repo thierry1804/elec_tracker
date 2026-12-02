@@ -363,7 +363,7 @@ export default function SettingsPageContent({ activeTab, onOpenTab }: SettingsPa
                 </select>
                 <button
                   type="button"
-                  className="btn btn-secondary btn-sm"
+                  className="btn btn-primary btn-sm"
                   disabled={!canAddCompteur(billing, 1 + (currentSettings.compteurs ?? []).length)}
                   onClick={() => {
                     const nom = newCompteurNom.trim();
@@ -575,44 +575,30 @@ export default function SettingsPageContent({ activeTab, onOpenTab }: SettingsPa
             <p className="settings-hint backup-last-save">
               Dernière sauvegarde : <strong>{formatLastSave(lastSave)}</strong>
             </p>
-            <div className="backup-actions backup-actions--icons" role="toolbar" aria-label="Export et import des données">
-              <button
+            <div className="backup-groups">
+              <div className="backup-group">
+                <div className="backup-group-text">
+                  <h4>Sauvegarde complète</h4>
+                  <p>Un fichier JSON avec tout votre suivi, à garder ou à réimporter.</p>
+                </div>
+                <div className="backup-group-actions">
+                  <button
                 type="button"
-                className="btn btn-secondary backup-btn backup-btn--icon"
+                className="btn btn-secondary backup-btn"
                 onClick={handleExport}
                 title="Exporter la sauvegarde (JSON)"
                 aria-label="Exporter la sauvegarde JSON"
               >
                 <IconBraces />
-                <span className="backup-btn-label">JSON</span>
+                <span className="backup-btn-label">Exporter</span>
               </button>
-              <button
-                type="button"
-                className="btn btn-secondary backup-btn backup-btn--icon"
-                onClick={() => exportRelevesCSV(data.releves, mode)}
-                title="Exporter les relevés (CSV)"
-                aria-label="Exporter les relevés en CSV"
-              >
-                <IconTable />
-                <span className="backup-btn-label">Relevés</span>
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary backup-btn backup-btn--icon"
-                onClick={() => exportAchatsCSV(data.achats, mode)}
-                title={mode === 'postpaye' ? 'Exporter les factures (CSV)' : 'Exporter les achats (CSV)'}
-                aria-label={mode === 'postpaye' ? 'Exporter les factures en CSV' : 'Exporter les achats en CSV'}
-              >
-                <IconCart />
-                <span className="backup-btn-label">{mode === 'postpaye' ? 'Factures' : 'Achats'}</span>
-              </button>
-              <label
-                className="btn btn-secondary backup-btn backup-btn--icon backup-btn-import"
+                  <label
+                className="btn btn-secondary backup-btn backup-btn-import"
                 title="Importer une sauvegarde (JSON)"
                 aria-label="Importer une sauvegarde JSON"
               >
                 <IconUpload />
-                <span className="backup-btn-label">Import</span>
+                <span className="backup-btn-label">Importer</span>
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -622,20 +608,56 @@ export default function SettingsPageContent({ activeTab, onOpenTab }: SettingsPa
                   aria-label="Choisir un fichier de sauvegarde JSON"
                 />
               </label>
-              <button
+                </div>
+              </div>
+              <div className="backup-group">
+                <div className="backup-group-text">
+                  <h4>Tableurs (CSV)</h4>
+                  <p>Pour ouvrir vos données dans un tableur.</p>
+                </div>
+                <div className="backup-group-actions">
+                  <button
                 type="button"
-                className="btn btn-secondary backup-btn backup-btn--icon"
+                className="btn btn-secondary backup-btn"
+                onClick={() => exportRelevesCSV(data.releves, mode)}
+                title="Exporter les relevés (CSV)"
+                aria-label="Exporter les relevés en CSV"
+              >
+                <IconTable />
+                <span className="backup-btn-label">Relevés</span>
+              </button>
+                  <button
+                type="button"
+                className="btn btn-secondary backup-btn"
+                onClick={() => exportAchatsCSV(data.achats, mode)}
+                title={mode === 'postpaye' ? 'Exporter les factures (CSV)' : 'Exporter les achats (CSV)'}
+                aria-label={mode === 'postpaye' ? 'Exporter les factures en CSV' : 'Exporter les achats en CSV'}
+              >
+                <IconCart />
+                <span className="backup-btn-label">{mode === 'postpaye' ? 'Factures' : 'Achats'}</span>
+              </button>
+                </div>
+              </div>
+              <div className="backup-group">
+                <div className="backup-group-text">
+                  <h4>Rapport</h4>
+                  <p>Un résumé lisible, à imprimer ou à partager.</p>
+                </div>
+                <div className="backup-group-actions">
+                  <button
+                type="button"
+                className="btn btn-secondary backup-btn"
                 disabled={reportLoading !== null}
                 onClick={() => handleReportExport('html')}
                 title="Exporter le rapport (HTML)"
                 aria-label="Exporter le rapport HTML"
               >
                 <IconFileReport />
-                <span className="backup-btn-label">{reportLoading === 'html' ? '…' : 'HTML'}</span>
+                <span className="backup-btn-label">{reportLoading === 'html' ? '…' : 'Page web'}</span>
               </button>
-              <button
+                  <button
                 type="button"
-                className="btn btn-secondary backup-btn backup-btn--icon"
+                className="btn btn-secondary backup-btn"
                 disabled={reportLoading !== null}
                 onClick={() => handleReportExport('pdf')}
                 title="Exporter le rapport (PDF)"
@@ -648,9 +670,17 @@ export default function SettingsPageContent({ activeTab, onOpenTab }: SettingsPa
                 </svg>
                 <span className="backup-btn-label">{reportLoading === 'pdf' ? '…' : 'PDF'}</span>
               </button>
-              <button
+                </div>
+              </div>
+              <div className="backup-group">
+                <div className="backup-group-text">
+                  <h4>Résumé rapide</h4>
+                  <p>Quelques lignes à coller dans un message.</p>
+                </div>
+                <div className="backup-group-actions">
+                  <button
                 type="button"
-                className={`btn btn-secondary backup-btn backup-btn--icon${clipboardOk ? ' active' : ''}`}
+                className={`btn btn-secondary backup-btn${clipboardOk ? ' active' : ''}`}
                 onClick={async () => {
                   const text = generateTextSummary(data);
                   const ok = await copyToClipboard(text);
@@ -668,8 +698,10 @@ export default function SettingsPageContent({ activeTab, onOpenTab }: SettingsPa
                     <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
                   </svg>
                 )}
-                <span className="backup-btn-label">{clipboardOk ? 'Copié' : 'Copier'}</span>
+                <span className="backup-btn-label">{clipboardOk ? 'Copié' : 'Copier le texte'}</span>
               </button>
+                </div>
+              </div>
             </div>
             {importError && (
               <p className="settings-error" role="alert">

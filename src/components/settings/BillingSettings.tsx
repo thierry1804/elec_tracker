@@ -106,10 +106,25 @@ export default function BillingSettings() {
               : 'Actif, sans date de fin.'}
           </p>
         ) : (
-          <p className="settings-hint settings-hint-inline">
-            {billing.usage.compteurs}/{billing.limits.maxCompteurs ?? '∞'} compteur · {billing.usage.aiThisMonth}/
-            {billing.limits.aiPerMonth ?? '∞'} lectures IA ce mois-ci.
-          </p>
+          <>
+            <dl className="billing-usage">
+              <div>
+                <dt>Compteurs</dt>
+                <dd>
+                  {billing.usage.compteurs} <span>sur {billing.limits.maxCompteurs ?? '∞'} inclus</span>
+                </dd>
+              </div>
+              <div>
+                <dt>Lectures IA ce mois-ci</dt>
+                <dd>
+                  {billing.usage.aiThisMonth} <span>sur {billing.limits.aiPerMonth ?? '∞'}</span>
+                </dd>
+              </div>
+            </dl>
+            {billing.limits.maxCompteurs != null && billing.usage.compteurs > billing.limits.maxCompteurs && (
+              <p className="settings-hint">Vos compteurs existants restent accessibles ; seul l’ajout est bloqué en gratuit.</p>
+            )}
+          </>
         )}
         <div className="billing-plans">
           <div className={`billing-plan${premium ? '' : ' billing-plan--current'}`}>
@@ -140,7 +155,12 @@ export default function BillingSettings() {
                 Choisissez la durée : <strong>{formatMontant(amount)}</strong> à payer.
               </li>
               <li>
-                Envoyez le montant par Mobile Money. <span className="billing-instructions">{billing.instructions}</span>
+                Envoyez le montant par Mobile Money :
+                <ul className="billing-numbers">
+                  {billing.instructions.split('·').map((line) => (
+                    <li key={line}>{line.trim()}</li>
+                  ))}
+                </ul>
               </li>
               <li>Saisissez ci-dessous la référence de la transaction reçue par SMS.</li>
             </ol>

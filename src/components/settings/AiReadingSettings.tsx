@@ -214,7 +214,7 @@ export default function AiReadingSettings() {
                     <span className="ai-model-desc">{desc}</span>
                     <span className="ai-model-cost mono">≈ {formatUsd(estimate(m))} / lecture</span>
                     <span className="ai-model-rate">
-                      {m.inputPerMTok} $ / {m.outputPerMTok} $ par million de jetons
+                      {m.inputPerMTok.toLocaleString('fr-FR')} $ / {m.outputPerMTok.toLocaleString('fr-FR')} $ par million de jetons
                     </span>
                   </label>
                 );
