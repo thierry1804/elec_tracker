@@ -230,7 +230,7 @@ export default function SettingsPageContent({ activeTab, onOpenTab }: SettingsPa
       id={`settings-panel-${activeTab}`}
       aria-labelledby={`settings-tab-${activeTab}`}
     >
-      <div className="settings-form">
+      <div className={`settings-form settings-form--${activeTab}`}>
         {activeTab === 'general' && (
           <>
             <section className="settings-section settings-card" aria-labelledby="theme-heading">
