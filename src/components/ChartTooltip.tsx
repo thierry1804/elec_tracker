@@ -12,7 +12,7 @@ interface ChartTooltipContentProps extends TooltipProps<number, string> {
   rows?: ChartTooltipRow[];
   hiddenKeys?: string[];
   labelFormatter?: (label: string) => string;
-  rowFormatter?: (dataKey: string, value: number, name: string) => ChartTooltipRow | null;
+  rowFormatter?: (dataKey: string, value: number, name: string, point?: unknown) => ChartTooltipRow | null;
 }
 
 export function ChartTooltipContent({
@@ -39,7 +39,7 @@ export function ChartTooltipContent({
         const val = entry.value;
         if (val == null || (typeof val === 'number' && Number.isNaN(val))) return null;
         if (rowFormatter && typeof val === 'number') {
-          return rowFormatter(key, val, String(entry.name ?? key));
+          return rowFormatter(key, val, String(entry.name ?? key), entry.payload);
         }
         return {
           label: String(entry.name ?? key),

@@ -10,6 +10,7 @@ import {
   getDonneesGraphiqueConso,
   isTypeCompteurSuspect,
   getProjectionIndexFinDeMois,
+  getDonneesGraphiqueSolde,
 } from '../calculs';
 import type { Releve, Achat } from '../../types';
 
@@ -211,5 +212,17 @@ describe('getProjectionIndexFinDeMois', () => {
 
   it('ne projette pas à partir d’un relevé vieux de plus d’un mois', () => {
     expect(getProjectionIndexFinDeMois(releves, 2, new Date(2026, 11, 20))).toBeNull();
+  });
+});
+
+describe('getDonneesGraphiqueSolde', () => {
+  it('renvoie envoyeJiramaLe quand présent', () => {
+    const data = getDonneesGraphiqueSolde([
+      { id: 'a', date: '2025-01-10T12:00:00.000Z', creditRestantKwh: 50, envoyeJiramaLe: '2025-01-11T08:00:00.000Z' },
+      { id: 'b', date: '2025-01-15T12:00:00.000Z', creditRestantKwh: 60 },
+    ]);
+    expect(data[0].envoyeJiramaLe).toBe('2025-01-11T08:00:00.000Z');
+    expect(data[1].envoyeJiramaLe).toBeUndefined();
+    expect(data[1]).toEqual({ date: '2025-01-15T12:00:00.000Z', solde: 60 });
   });
 });

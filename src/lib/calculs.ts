@@ -359,10 +359,13 @@ export function isAlerteCreditFaible(kwhRestants: number, joursRestants: number 
   return false;
 }
 
-export function getDonneesGraphiqueSolde(releves: Releve[]): { date: string; solde: number }[] {
+export function getDonneesGraphiqueSolde(
+  releves: Releve[]
+): { date: string; solde: number; envoyeJiramaLe?: string }[] {
   return getRelevesTries(releves).map((r) => ({
     date: r.date,
     solde: r.creditRestantKwh,
+    ...(r.envoyeJiramaLe ? { envoyeJiramaLe: r.envoyeJiramaLe } : {}),
   }));
 }
 

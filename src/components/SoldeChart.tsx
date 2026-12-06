@@ -11,6 +11,7 @@ import {
   ReferenceLine,
   ReferenceArea,
 } from 'recharts';
+import { precisionPrevisions } from '../lib/precision';
 import { getDonneesGraphiqueSolde, getProjectionIndexFinDeMois } from '../lib/calculs';
 import { useCompteurMode } from '../lib/compteurMode';
 import type { Releve } from '../types';
@@ -34,7 +35,7 @@ import {
 } from '../lib/chartTheme';
 import './Charts.css';
 import { formatNombre } from '../lib/format';
-import { domaineAutour } from '../lib/chartDomain';
+import { domaineAutour, valeursPourDomaine } from '../lib/chartDomain';
 
 interface SoldeChartProps {
   releves: Releve[];
@@ -48,10 +49,70 @@ interface ChartPoint {
   previsionMin?: number;
   previsionMax?: number;
   bandHeight?: number;
+  /** Postpayé : index du relevé envoyé à la JIRAMA (marqueur), avec la date d'envoi. */
+  envoye?: number;
+  envoyeLe?: string;
+  /** Postpayé : index prévu à l'époque pour ce relevé (marqueur), avec l'écart réel − prévu. */
+  prevu?: number;
+  ecart?: number;
+}
+
+const CLES_DOMAINE = ['solde', 'prevision', 'previsionMin', 'previsionMax', 'prevu'] as const;
+
+// Marqueurs : formes différentes (disque coché / losange creux), contrastés via les variables du thème.
+const MARQUEUR_ENVOYE = 'var(--accent)';
+const MARQUEUR_PREVU = 'var(--text)';
+
+interface DotProps {
+  cx?: number;
+  cy?: number;
+  value?: number | null;
+}
+
+function DotEnvoye({ cx, cy, value }: DotProps) {
+  if (cx == null || cy == null || value == null) return <g />;
+  return (
+    <g aria-hidden>
+      <circle cx={cx} cy={cy} r={8} fill={MARQUEUR_ENVOYE} stroke="var(--bg)" strokeWidth={2} />
+      <circle cx={cx} cy={cy} r={10} fill="none" stroke={MARQUEUR_ENVOYE} strokeWidth={1.5} />
+      <path
+        d={`M${cx - 3.5} ${cy + 0.5} L${cx - 1} ${cy + 3} L${cx + 3.5} ${cy - 2.5}`}
+        fill="none"
+        stroke="var(--accent-fg)"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </g>
+  );
+}
+
+function DotPrevu({ cx, cy, value }: DotProps) {
+  if (cx == null || cy == null || value == null) return <g />;
+  const r = 6;
+  return (
+    <polygon
+      points={`${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}`}
+      fill="var(--bg)"
+      stroke={MARQUEUR_PREVU}
+      strokeWidth={2}
+      aria-hidden
+    />
+  );
+}
+
+function formatDateJour(dateStr: string): string {
+  const d = new Date(dateStr.includes('T') ? dateStr : `${dateStr}T12:00:00`);
+  return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+function formatEcart(v: number): string {
+  return `${v >= 0 ? '+' : '−'}${formatNombre(Math.abs(v), 1)}`;
 }
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const TOOLTIP_HIDDEN = ['previsionMin', 'bandHeight', 'intervalle'];
+
 
 function parseReleveDayMs(dateStr: string): number {
   const d = dateStr.includes('T') ? dateStr : `${dateStr}T12:00:00`;
@@ -116,9 +177,18 @@ export default function SoldeChart({ releves }: SoldeChartProps) {
     </>
   );
 
+  const precisions = postpaye ? new Map(precisionPrevisions(releves).map((x) => [x.date, x])) : null;
   const dataWithPrevision: ChartPoint[] = actualData.map((p, i) => ({
     date: p.date,
     solde: p.solde,
+    ...(postpaye
+      ? {
+          envoye: p.envoyeJiramaLe ? p.solde : undefined,
+          envoyeLe: p.envoyeJiramaLe,
+          prevu: precisions?.get(p.date)?.prevu,
+          ecart: precisions?.get(p.date)?.ecart,
+        }
+      : {}),
     prevision: i === actualData.length - 1 ? p.solde : undefined,
     // La fourchette démarre au dernier relevé, avec une hauteur nulle.
     previsionMin: i === actualData.length - 1 ? p.solde : undefined,
@@ -140,10 +210,12 @@ export default function SoldeChart({ releves }: SoldeChartProps) {
   // `allowDataOverflow` : la fourchette est une aire empilée dont la base part de 0, sans cela l'axe serait élargi jusqu'à 0.
   const domaine = postpaye
     ? domaineAutour(
-        dataWithPrevision.flatMap((p) => [p.solde, p.prevision, p.previsionMin, p.previsionMax]).filter((v): v is number => typeof v === 'number'),
+        valeursPourDomaine(dataWithPrevision, CLES_DOMAINE),
       )
     : undefined;
 
+  const hasEnvoye = dataWithPrevision.some((p) => p.envoye != null);
+  const hasPrevu = dataWithPrevision.some((p) => p.prevu != null);
   const hasBand = forecastWithInterval.some((r) => r.soldeMax - r.soldeMin > 0.5);
   const hasForecast = forecastWithInterval.length > 0;
   const lastReleveDate = lastActual.date;
@@ -156,11 +228,15 @@ export default function SoldeChart({ releves }: SoldeChartProps) {
       date: formatDateLong(p.date),
       solde: `${formatNombre(p.solde, 2)} kWh`,
       type: 'Relevé',
+      jirama: p.envoyeJiramaLe ? formatDateJour(p.envoyeJiramaLe) : '—',
+      prevu: precisions?.get(p.date) ? `${formatNombre(precisions.get(p.date)!.prevu, 2)} kWh` : '—',
     })),
     ...forecastWithInterval.slice(0, 14).map((p) => ({
       date: formatDateLong(p.date),
       solde: `${formatNombre(p.solde, 2)} kWh`,
       type: postpaye ? 'Projection' : 'Prévision',
+      jirama: '—',
+      prevu: '—',
     })),
   ].slice(-20);
 
@@ -174,6 +250,12 @@ export default function SoldeChart({ releves }: SoldeChartProps) {
         { key: 'date', header: 'Date' },
         { key: 'solde', header: postpaye ? 'Index' : 'Solde', align: 'right' },
         { key: 'type', header: 'Type' },
+        ...(postpaye
+          ? [
+              { key: 'jirama', header: 'JIRAMA' },
+              { key: 'prevu', header: 'Prévu', align: 'right' as const },
+            ]
+          : []),
       ]}
       tableRows={tableRows}
     >
@@ -187,7 +269,22 @@ export default function SoldeChart({ releves }: SoldeChartProps) {
               <ChartTooltipContent
                 hiddenKeys={TOOLTIP_HIDDEN}
                 labelFormatter={(l) => formatDateLong(l)}
-                rowFormatter={(key, val) => {
+                rowFormatter={(key, val, _name, point) => {
+                  const pt = point as ChartPoint | undefined;
+                  if (key === 'envoye') {
+                    return {
+                      label: pt?.envoyeLe ? `Envoyé le ${formatDateJour(pt.envoyeLe)}` : 'Envoyé à la JIRAMA',
+                      value: `${formatNombre(val, 2)} kWh`,
+                      color: MARQUEUR_ENVOYE,
+                    };
+                  }
+                  if (key === 'prevu') {
+                    return {
+                      label: 'Prévu',
+                      value: `${formatNombre(val, 2)}${pt?.ecart != null ? ` · écart ${formatEcart(pt.ecart)}` : ''} kWh`,
+                      color: MARQUEUR_PREVU,
+                    };
+                  }
                   const labels: Record<string, string> = {
                     solde: postpaye ? 'Index' : 'Solde réel',
                     prevision: postpaye ? 'Projection' : 'Prévision',
@@ -202,7 +299,7 @@ export default function SoldeChart({ releves }: SoldeChartProps) {
             }
             contentStyle={TOOLTIP_STYLE}
           />
-          {(hasForecast || hasBand) && (
+          {(hasForecast || hasBand || hasEnvoye || hasPrevu) && (
             <Legend
               {...LEGEND_STYLE}
               formatter={(value) =>
@@ -214,7 +311,11 @@ export default function SoldeChart({ releves }: SoldeChartProps) {
                       : 'Prévision'
                     : value === 'intervalle'
                       ? 'Fourchette'
-                      : value
+                      : value === 'envoye'
+                        ? 'Envoyé à la JIRAMA'
+                        : value === 'prevu'
+                          ? "Prévu à l'époque"
+                          : value
               }
             />
           )}
@@ -287,6 +388,32 @@ export default function SoldeChart({ releves }: SoldeChartProps) {
               strokeDasharray="6 4"
               dot={false}
               connectNulls
+            />
+          )}
+          {postpaye && hasPrevu && (
+            <Line
+              dataKey="prevu"
+              name="prevu"
+              stroke={MARQUEUR_PREVU}
+              strokeWidth={0}
+              legendType="diamond"
+              dot={<DotPrevu />}
+              activeDot={false}
+              isAnimationActive={false}
+              connectNulls={false}
+            />
+          )}
+          {postpaye && hasEnvoye && (
+            <Line
+              dataKey="envoye"
+              name="envoye"
+              stroke={MARQUEUR_ENVOYE}
+              strokeWidth={0}
+              legendType="circle"
+              dot={<DotEnvoye />}
+              activeDot={false}
+              isAnimationActive={false}
+              connectNulls={false}
             />
           )}
         </ComposedChart>

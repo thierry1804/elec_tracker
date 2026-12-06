@@ -12,3 +12,8 @@ export function domaineAutour(values: readonly number[], marge = 0.15, ecartMin 
   const pad = ecart * marge;
   return [Math.floor(centre - ecart / 2 - pad), Math.ceil(centre + ecart / 2 + pad)];
 }
+
+/** Valeurs numériques des champs `cles` de chaque point : sert à calculer l'échelle (relevés, projection, fourchette, valeurs prévues). */
+export function valeursPourDomaine<T extends object>(points: readonly T[], cles: readonly (keyof T)[]): number[] {
+  return points.flatMap((p) => cles.map((k) => p[k])).filter((v): v is number & T[keyof T] => typeof v === 'number' && Number.isFinite(v));
+}
