@@ -17,6 +17,7 @@ import { useSettings } from '../context/SettingsContext';
 import { usePrevision } from '../context/PrevisionContext';
 import type { Releve } from '../types';
 import ChartShell, { useChartPeriodeJours } from './ChartShell';
+import ChartPeriodEmpty from './ChartPeriodEmpty';
 import { ChartTooltipContent } from './ChartTooltip';
 import {
   CHART_HEIGHT,
@@ -55,7 +56,8 @@ export default function ConsommationChart({ releves }: ConsommationChartProps) {
       ? Math.round((settings.objectifKwhMois / 30) * 100) / 100
       : null;
 
-  let histo = getDonneesGraphiqueConso(releves, mode);
+  const toutHisto = getDonneesGraphiqueConso(releves, mode);
+  let histo = toutHisto;
   if (periodeJours != null && periodeJours > 0) {
     const limit = Date.now() - periodeJours * MS_PER_DAY;
     histo = histo.filter((p) => new Date(p.dateIso + 'T12:00:00').getTime() >= limit);
@@ -91,6 +93,10 @@ export default function ConsommationChart({ releves }: ConsommationChartProps) {
   }
   const data = [...rowMap.values()].sort((a, b) => a.dateIso.localeCompare(b.dateIso));
   const hasHisto = histo.length > 0;
+
+  if (!hasHisto && toutHisto.length > 0 && periodeJours != null) {
+    return <ChartPeriodEmpty title="Consommation entre relevés" periodeJours={periodeJours} derniereDate={toutHisto[toutHisto.length - 1].dateIso} />;
+  }
 
   if (!hasHisto) {
     return (

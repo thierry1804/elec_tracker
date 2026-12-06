@@ -16,6 +16,7 @@ import { useCompteurMode } from '../lib/compteurMode';
 import type { Releve } from '../types';
 import { usePrevision } from '../context/PrevisionContext';
 import ChartShell, { useChartPeriodeJours } from './ChartShell';
+import ChartPeriodEmpty from './ChartPeriodEmpty';
 import { ChartTooltipContent } from './ChartTooltip';
 import {
   CHART_HEIGHT,
@@ -62,7 +63,8 @@ export default function SoldeChart({ releves }: SoldeChartProps) {
   const postpaye = useCompteurMode() === 'postpaye';
   const titre = postpaye ? "Évolution de l'index" : 'Évolution du solde';
   const libelleDernier = postpaye ? 'Dernier index' : 'Dernier solde';
-  let actualData = getDonneesGraphiqueSolde(releves);
+  const toutesLesDonnees = getDonneesGraphiqueSolde(releves);
+  let actualData = toutesLesDonnees;
   if (periodeJours != null && periodeJours > 0) {
     const limit = Date.now() - periodeJours * MS_PER_DAY;
     actualData = actualData.filter((p) => parseReleveDayMs(p.date) >= limit);
@@ -78,6 +80,10 @@ export default function SoldeChart({ releves }: SoldeChartProps) {
     : prevision.donneesPrevision.length > 0
       ? prevision.donneesPrevision
       : [];
+
+  if (actualData.length === 0 && toutesLesDonnees.length > 0 && periodeJours != null) {
+    return <ChartPeriodEmpty title={titre} periodeJours={periodeJours} derniereDate={toutesLesDonnees[toutesLesDonnees.length - 1].date} />;
+  }
 
   if (actualData.length === 0) {
     return (

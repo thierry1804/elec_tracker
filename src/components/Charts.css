@@ -217,3 +217,11 @@
     min-height: 100px;
   }
 }
+
+.chart-empty--period {
+  height: auto;
+  min-height: 120px;
+  gap: 0.75rem;
+  padding: 1.25rem 1rem;
+  text-align: center;
+}
