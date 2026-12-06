@@ -223,6 +223,7 @@ describe('getDonneesGraphiqueSolde', () => {
     ]);
     expect(data[0].envoyeJiramaLe).toBe('2025-01-11T08:00:00.000Z');
     expect(data[1].envoyeJiramaLe).toBeUndefined();
-    expect(data[1]).toEqual({ date: '2025-01-15T12:00:00.000Z', solde: 60 });
+    expect(data.map((d) => d.releveId)).toEqual(['a', 'b']);
+    expect(data[1]).toEqual({ releveId: 'b', date: '2025-01-15T12:00:00.000Z', solde: 60 });
   });
 });

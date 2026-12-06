@@ -11,7 +11,7 @@ import {
   ReferenceLine,
   ReferenceArea,
 } from 'recharts';
-import { precisionPrevisions } from '../lib/precision';
+import { precisionParReleve } from '../lib/precision';
 import { getDonneesGraphiqueSolde, getProjectionIndexFinDeMois } from '../lib/calculs';
 import { useCompteurMode } from '../lib/compteurMode';
 import type { Releve } from '../types';
@@ -113,7 +113,6 @@ function formatEcart(v: number): string {
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const TOOLTIP_HIDDEN = ['previsionMin', 'bandHeight', 'intervalle'];
 
-
 function parseReleveDayMs(dateStr: string): number {
   const d = dateStr.includes('T') ? dateStr : `${dateStr}T12:00:00`;
   return new Date(d).getTime();
@@ -177,7 +176,7 @@ export default function SoldeChart({ releves }: SoldeChartProps) {
     </>
   );
 
-  const precisions = postpaye ? new Map(precisionPrevisions(releves).map((x) => [x.date, x])) : null;
+  const precisions = postpaye ? precisionParReleve(releves) : null;
   const dataWithPrevision: ChartPoint[] = actualData.map((p, i) => ({
     date: p.date,
     solde: p.solde,
@@ -185,8 +184,8 @@ export default function SoldeChart({ releves }: SoldeChartProps) {
       ? {
           envoye: p.envoyeJiramaLe ? p.solde : undefined,
           envoyeLe: p.envoyeJiramaLe,
-          prevu: precisions?.get(p.date)?.prevu,
-          ecart: precisions?.get(p.date)?.ecart,
+          prevu: p.releveId ? precisions?.get(p.releveId)?.prevu : undefined,
+          ecart: p.releveId ? precisions?.get(p.releveId)?.ecart : undefined,
         }
       : {}),
     prevision: i === actualData.length - 1 ? p.solde : undefined,
@@ -224,13 +223,16 @@ export default function SoldeChart({ releves }: SoldeChartProps) {
     : null;
 
   const tableRows = [
-    ...actualData.map((p) => ({
-      date: formatDateLong(p.date),
-      solde: `${formatNombre(p.solde, 2)} kWh`,
-      type: 'Relevé',
-      jirama: p.envoyeJiramaLe ? formatDateJour(p.envoyeJiramaLe) : '—',
-      prevu: precisions?.get(p.date) ? `${formatNombre(precisions.get(p.date)!.prevu, 2)} kWh` : '—',
-    })),
+    ...actualData.map((p) => {
+      const prevuReleve = p.releveId ? precisions?.get(p.releveId)?.prevu : undefined;
+      return {
+        date: formatDateLong(p.date),
+        solde: `${formatNombre(p.solde, 2)} kWh`,
+        type: 'Relevé',
+        jirama: p.envoyeJiramaLe ? formatDateJour(p.envoyeJiramaLe) : '—',
+        prevu: prevuReleve != null ? `${formatNombre(prevuReleve, 2)} kWh` : '—',
+      };
+    }),
     ...forecastWithInterval.slice(0, 14).map((p) => ({
       date: formatDateLong(p.date),
       solde: `${formatNombre(p.solde, 2)} kWh`,

@@ -361,8 +361,9 @@ export function isAlerteCreditFaible(kwhRestants: number, joursRestants: number 
 
 export function getDonneesGraphiqueSolde(
   releves: Releve[]
-): { date: string; solde: number; envoyeJiramaLe?: string }[] {
+): { date: string; solde: number; envoyeJiramaLe?: string; releveId?: string }[] {
   return getRelevesTries(releves).map((r) => ({
+    releveId: r.id,
     date: r.date,
     solde: r.creditRestantKwh,
     ...(r.envoyeJiramaLe ? { envoyeJiramaLe: r.envoyeJiramaLe } : {}),

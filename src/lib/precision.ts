@@ -57,3 +57,8 @@ export function syntheseEcart(
   const somme = retenues.reduce((s, l) => s + Math.abs(l.ecartPct), 0);
   return { ecartMoyenPct: somme / retenues.length, nombre: retenues.length };
 }
+
+/** Précisions indexées par identifiant de relevé (deux relevés d'une même date restent distincts). */
+export function precisionParReleve(releves: Releve[]): Map<string, PrecisionReleve> {
+  return new Map(precisionPrevisions(releves).map((p) => [p.releveId, p]));
+}

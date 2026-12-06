@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { precisionPrevisions, syntheseEcart, type PrecisionReleve } from '../precision';
+import { precisionPrevisions, precisionParReleve, syntheseEcart, type PrecisionReleve } from '../precision';
 import type { Releve } from '../../types';
 
 const r = (id: string, jour: number, idx: number): Releve => ({
@@ -86,5 +86,14 @@ describe('syntheseEcart', () => {
   it('ne retient que les derniers', () => {
     const lignes = [ligne(100), ligne(100), ligne(1), ligne(-1), ligne(1)];
     expect(syntheseEcart(lignes, 3)).toEqual({ ecartMoyenPct: 1, nombre: 3 });
+  });
+});
+
+describe('precisionParReleve', () => {
+  it("ne fait pas partager une précision à deux relevés d'un même jour", () => {
+    const map = precisionParReleve([...reguliers, r('e', 10, 195)]);
+    expect(map.has('d')).toBe(true);
+    expect(map.has('e')).toBe(false);
+    expect(map.get('d')?.reel).toBe(190);
   });
 });
