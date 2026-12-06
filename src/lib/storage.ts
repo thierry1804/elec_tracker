@@ -1,4 +1,5 @@
 import type { AppData, AppSettings, Compteur, CompteurMode } from '../types';
+import { urlJiramaValide } from './jirama';
 
 const STORAGE_KEY = 'electracker_data';
 export const LAST_SAVE_KEY = 'electracker_last_save';
@@ -190,6 +191,13 @@ export function loadSettings(): AppSettings {
     }
     if (typeof parsed.nomPrincipal === 'string' && parsed.nomPrincipal.trim()) {
       out.nomPrincipal = parsed.nomPrincipal.trim().slice(0, 120);
+    }
+    if (typeof parsed.jiramaUrl === 'string' && urlJiramaValide(parsed.jiramaUrl)) {
+      out.jiramaUrl = parsed.jiramaUrl;
+    }
+    for (const cle of ['jiramaJourDebut', 'jiramaJourFin'] as const) {
+      const v = parsed[cle];
+      if (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 28) out[cle] = v;
     }
     return out;
   } catch {
