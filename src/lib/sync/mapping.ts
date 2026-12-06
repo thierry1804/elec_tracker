@@ -1,4 +1,5 @@
 import type { Achat, AppData, AppSettings, Compteur, CompteurMode, Releve } from '../../types';
+import { urlJiramaValide } from '../jirama';
 
 /** Le compteur « principal » (implicite côté front) est le compteur d'id `principal` côté serveur. */
 export const PRINCIPAL_ID = 'principal';
@@ -184,12 +185,7 @@ export function applyOps(snapshot: Snapshot, ops: readonly Op[]): Snapshot {
 }
 
 const isHttpsUrl = (v: unknown): v is string => {
-  if (typeof v !== 'string' || !v.startsWith('https:')) return false;
-  try {
-    return new URL(v).protocol === 'https:';
-  } catch {
-    return false;
-  }
+  return typeof v === 'string' && urlJiramaValide(v);
 };
 
 const isJour = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 28;

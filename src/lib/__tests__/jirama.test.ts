@@ -7,6 +7,8 @@ import {
   appliquerEnvoiJirama,
   validerReglagesJirama,
   texteChampSynchronise,
+  normaliserUrlJirama,
+  texteUrlSynchronise,
 } from '../jirama';
 import type { Releve } from '../../types';
 
@@ -110,6 +112,38 @@ describe('urlJiramaValide', () => {
     expect(urlJiramaValide('javascript:alert(1)')).toBe(false);
     expect(urlJiramaValide('')).toBe(false);
     expect(urlJiramaValide('pas une url')).toBe(false);
+  });
+  it('mêmes règles que le serveur', () => {
+    expect(urlJiramaValide('HTTPS://exemple.mg/index')).toBe(true);
+    expect(urlJiramaValide('https://user@h.mg')).toBe(false);
+    expect(urlJiramaValide('https://u:p@h.mg')).toBe(false);
+    expect(urlJiramaValide('https:///')).toBe(false);
+    expect(urlJiramaValide('http://')).toBe(false);
+    expect(urlJiramaValide('https://h.mg/' + 'a'.repeat(243))).toBe(false); // 256 caractères
+    expect(urlJiramaValide('https://h.mg/' + 'a'.repeat(242))).toBe(true); // 255 caractères
+  });
+});
+
+describe('normaliserUrlJirama', () => {
+  it('met le schéma en minuscules et encode le chemin non ASCII', () => {
+    expect(normaliserUrlJirama('HTTPS://exemple.mg/index')).toBe('https://exemple.mg/index');
+    expect(normaliserUrlJirama('  https://jirama.mg/relevé ')).toBe('https://jirama.mg/relev%C3%A9');
+  });
+  it('renvoie null si invalide', () => {
+    expect(normaliserUrlJirama('https://u@h.mg')).toBeNull();
+    expect(normaliserUrlJirama('')).toBeNull();
+  });
+  it('valide la valeur normalisée (longueur après encodage)', () => {
+    expect(normaliserUrlJirama('https://h.mg/' + 'é'.repeat(100))).toBeNull();
+  });
+});
+
+describe('texteUrlSynchronise', () => {
+  it("garde la saisie si elle ne diffère de l'enregistré que par la normalisation", () => {
+    expect(texteUrlSynchronise('HTTPS://exemple.mg/x ', 'https://exemple.mg/x')).toBe('HTTPS://exemple.mg/x ');
+    expect(texteUrlSynchronise('https://jirama.mg/relevé', 'https://jirama.mg/relev%C3%A9')).toBe('https://jirama.mg/relevé');
+    expect(texteUrlSynchronise('abc', 'https://a.mg')).toBe('https://a.mg');
+    expect(texteUrlSynchronise('x', '')).toBe('');
   });
 });
 

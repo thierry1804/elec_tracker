@@ -66,8 +66,9 @@ export function precisionParReleve(releves: Releve[]): Map<string, PrecisionRele
 
 /** « Prévu 130 · Réel 128 (écart −2 kWh) » pour la confirmation d'un relevé. */
 export function messagePrevuReel(p: PrecisionReleve): string {
-  const signe = p.ecart > 0 ? '+' : p.ecart < 0 ? '\u2212' : '';
-  return `Prévu ${formatNombreSouple(p.prevu)} · Réel ${formatNombreSouple(p.reel)} (écart ${signe}${formatNombreSouple(Math.abs(p.ecart))} kWh)`;
+  const abs = Math.round(Math.abs(p.ecart) * 100) / 100;
+  const signe = abs === 0 ? '' : p.ecart > 0 ? '+' : '\u2212';
+  return `Prévu ${formatNombreSouple(p.prevu)} · Réel ${formatNombreSouple(p.reel)} (écart ${signe}${formatNombreSouple(abs)} kWh)`;
 }
 
 /** Ligne du tableau de bord : écart moyen absolu sur les derniers relevés. */

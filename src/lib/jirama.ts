@@ -144,12 +144,31 @@ export function indexAEnvoyer(index: number): string {
   return String(Math.floor(index));
 }
 
-export function urlJiramaValide(url: string): boolean {
+const URL_JIRAMA_LONGUEUR_MAX = 255;
+
+/**
+ * Adresse JIRAMA normalisée (schéma en minuscules, chemin encodé), ou null si le serveur la refuserait :
+ * https uniquement, hôte non vide, pas d'identifiants, ASCII seul, 255 caractères maximum.
+ */
+export function normaliserUrlJirama(url: string): string | null {
   try {
-    return new URL(url.trim()).protocol === 'https:';
+    const u = new URL(url.trim());
+    if (u.protocol !== 'https:' || !u.hostname || u.username || u.password) return null;
+    const href = u.href;
+    if (href.length > URL_JIRAMA_LONGUEUR_MAX || !/^[\x21-\x7e]+$/.test(href)) return null;
+    return href;
   } catch {
-    return false;
+    return null;
   }
+}
+
+export function urlJiramaValide(url: string): boolean {
+  return normaliserUrlJirama(url) !== null;
+}
+
+/** Texte du champ adresse après changement de la valeur enregistrée : garde la saisie si elle se normalise en cette valeur. */
+export function texteUrlSynchronise(saisie: string, enregistre: string): string {
+  return normaliserUrlJirama(saisie) === enregistre ? saisie : texteChampSynchronise(saisie, enregistre);
 }
 
 export function appliquerEnvoiJirama(
@@ -183,7 +202,7 @@ export interface ValidationJirama {
 export function validerReglagesJirama({ url, debut, fin }: ReglagesJirama): ValidationJirama {
   let erreurUrl: string | null = null;
   if (url.trim() && !urlJiramaValide(url)) {
-    erreurUrl = "L'adresse doit commencer par https://";
+    erreurUrl = "Adresse https:// invalide (sans identifiant, 255 caractères maximum).";
   }
   let erreurJours: string | null = null;
   const d = debut.trim();

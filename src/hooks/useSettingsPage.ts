@@ -13,7 +13,7 @@ import {
   requestNotificationPermission,
 } from '../lib/reminders';
 import { useApp } from '../context/AppContext';
-import { validerReglagesJirama, texteChampSynchronise } from '../lib/jirama';
+import { validerReglagesJirama, texteChampSynchronise, texteUrlSynchronise, normaliserUrlJirama } from '../lib/jirama';
 
 export type SettingsTabId = 'general' | 'compteurs' | 'alertes' | 'donnees' | 'avance' | 'abonnement';
 
@@ -69,7 +69,7 @@ export function useSettingsPage() {
 
   const { jiramaUrl: urlSaved, jiramaJourDebut: debutSaved, jiramaJourFin: finSaved } = currentSettings;
   useEffect(() => {
-    setJiramaUrl((prev) => texteChampSynchronise(prev, urlSaved ?? ''));
+    setJiramaUrl((prev) => texteUrlSynchronise(prev, urlSaved ?? ''));
   }, [urlSaved]);
   useEffect(() => {
     setJiramaJourDebut((prev) => texteChampSynchronise(prev, debutSaved != null ? String(debutSaved) : ''));
@@ -83,7 +83,7 @@ export function useSettingsPage() {
     const { erreurUrl } = validerReglagesJirama({ url: value, debut: '', fin: '' });
     setJiramaUrlErreur(erreurUrl);
     if (erreurUrl) return;
-    updateSettings({ jiramaUrl: value.trim() || undefined });
+    updateSettings({ jiramaUrl: normaliserUrlJirama(value) ?? undefined });
   };
 
   const handleJiramaJoursChange = (debut: string, fin: string) => {

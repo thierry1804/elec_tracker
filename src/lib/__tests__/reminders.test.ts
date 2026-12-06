@@ -38,7 +38,7 @@ describe('tryShowReminderJirama', () => {
     expect(tryShowReminderJirama(ouverte, now, 22)).toBe(true);
     expect(notifs).toHaveLength(1);
     expect(notifs[0].title).toBe('ElecTracker : relevé JIRAMA');
-    expect(notifs[0].options?.body).toBe('Index à communiquer avant le 22.');
+    expect(notifs[0].options?.body).toBe("Index à communiquer jusqu'au 22.");
     expect(store[CLE]).toBe('2026-12-19');
 
     installer('granted');

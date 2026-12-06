@@ -107,6 +107,10 @@ describe('messagePrevuReel', () => {
     expect(messagePrevuReel({ ...base, prevu: 130, reel: 133, ecart: 3 })).toBe('Prévu 130 · Réel 133 (écart +3 kWh)');
     expect(messagePrevuReel({ ...base, prevu: 130, reel: 130, ecart: 0 })).toBe('Prévu 130 · Réel 130 (écart 0 kWh)');
   });
+  it("n'affiche pas de signe pour un écart qui s'arrondit à zéro", () => {
+    expect(messagePrevuReel({ ...base, prevu: 130, reel: 130, ecart: -0.001 })).toBe('Prévu 130 · Réel 130 (écart 0 kWh)');
+    expect(messagePrevuReel({ ...base, prevu: 130, reel: 130, ecart: 0.004 })).toBe('Prévu 130 · Réel 130 (écart 0 kWh)');
+  });
 });
 
 describe('ligneEcartMoyen', () => {

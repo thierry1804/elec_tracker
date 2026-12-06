@@ -313,4 +313,10 @@ describe('envoi JIRAMA', () => {
     expect(junk.jiramaJourDebut).toBeUndefined();
     expect(junk.jiramaJourFin).toBeUndefined();
   });
+
+  it('snapshotToCache garde une adresse HTTPS en majuscules et ignore une adresse avec identifiants', () => {
+    expect(snapshotToCache(snap({}, { jiramaUrl: 'HTTPS://exemple.mg/x' })).settings.jiramaUrl).toBe('HTTPS://exemple.mg/x');
+    expect(snapshotToCache(snap({}, { jiramaUrl: 'https://u:p@exemple.mg/x' })).settings.jiramaUrl).toBeUndefined();
+    expect(snapshotToCache(snap({}, { jiramaUrl: 'https://u@exemple.mg/x' })).settings.jiramaUrl).toBeUndefined();
+  });
 });

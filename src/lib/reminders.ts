@@ -127,7 +127,7 @@ export function tryShowReminderJirama(
 
   try {
     new Notification('ElecTracker : relevé JIRAMA', {
-      body: `Index à communiquer avant le ${fin}.`,
+      body: `Index à communiquer jusqu'au ${fin}.`,
       icon: '/favicon.svg',
     });
     localStorage.setItem(LAST_NOTIFIED_JIRAMA_KEY, today);
