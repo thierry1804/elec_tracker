@@ -55,6 +55,7 @@ export function releveBody(r: Releve, compteurId?: string): Body {
     date: toApiDate(r.date),
     creditRestantKwh: Number(r.creditRestantKwh),
     fromAchat: Boolean(r.fromAchat),
+    envoyeJiramaLe: r.envoyeJiramaLe ?? null,
   };
 }
 
@@ -68,6 +69,9 @@ export function parametresBody(s: AppSettings): Body {
     evenementsParMois: s.evenementsParMois && Object.keys(s.evenementsParMois).length > 0 ? s.evenementsParMois : null,
     compteurActif: s.compteurActifId ? compteurIri(s.compteurActifId) : null,
     modePrincipal: s.modePrincipal ?? 'prepaye',
+    jiramaUrl: s.jiramaUrl ?? null,
+    jiramaJourDebut: s.jiramaJourDebut ?? null,
+    jiramaJourFin: s.jiramaJourFin ?? null,
   };
 }
 
@@ -179,6 +183,17 @@ export function applyOps(snapshot: Snapshot, ops: readonly Op[]): Snapshot {
   return out;
 }
 
+const isHttpsUrl = (v: unknown): v is string => {
+  if (typeof v !== 'string' || !v.startsWith('https:')) return false;
+  try {
+    return new URL(v).protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
+const isJour = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 28;
+
 const idFromIri = (iri: unknown): string | undefined => (typeof iri === 'string' ? iri.split('/').pop() : undefined);
 
 export interface Cache {
@@ -214,6 +229,9 @@ export function snapshotToCache(snap: Snapshot): Cache {
     if (p.evenementsParMois && typeof p.evenementsParMois === 'object') {
       settings.evenementsParMois = p.evenementsParMois as Record<string, string>;
     }
+    if (isHttpsUrl(p.jiramaUrl)) settings.jiramaUrl = p.jiramaUrl;
+    if (isJour(p.jiramaJourDebut)) settings.jiramaJourDebut = p.jiramaJourDebut;
+    if (isJour(p.jiramaJourFin)) settings.jiramaJourFin = p.jiramaJourFin;
     const actif = idFromIri(p.compteurActif);
     if (actif && actif !== PRINCIPAL_ID && snap.compteurs[actif]) settings.compteurActifId = actif;
   }
@@ -241,6 +259,7 @@ export function snapshotToCache(snap: Snapshot): Cache {
         date: String(b.date),
         creditRestantKwh: Number(b.creditRestantKwh),
         ...(b.fromAchat ? { fromAchat: true } : {}),
+        ...(typeof b.envoyeJiramaLe === 'string' && b.envoyeJiramaLe ? { envoyeJiramaLe: b.envoyeJiramaLe } : {}),
       });
     }
   }

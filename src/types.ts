@@ -12,6 +12,8 @@ export interface Releve {
   creditRestantKwh: number;
   /** Relevé créé automatiquement avec un achat (solde théorique). L’affichage du solde utilise le dernier relevé manuel. */
   fromAchat?: boolean;
+  /** Date (ISO UTC) à laquelle le relevé a été envoyé à la JIRAMA. Absent = non envoyé. */
+  envoyeJiramaLe?: string;
 }
 
 export interface AppData {
@@ -61,4 +63,10 @@ export interface AppSettings {
   modePrincipal?: CompteurMode;
   /** Nom du compteur principal. Absent = « Principal ». */
   nomPrincipal?: string;
+  /** Adresse https du formulaire de relevé JIRAMA. */
+  jiramaUrl?: string;
+  /** Premier jour du mois (1–28) où l'envoi à la JIRAMA est ouvert. */
+  jiramaJourDebut?: number;
+  /** Dernier jour du mois (1–28) où l'envoi à la JIRAMA est ouvert. */
+  jiramaJourFin?: number;
 }

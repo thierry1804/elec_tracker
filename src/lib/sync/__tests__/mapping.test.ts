@@ -6,6 +6,7 @@ import {
   diffSettings,
   emptySnapshot,
   parametresBody,
+  releveBody,
   snapshotToCache,
   sortOps,
   toApiDate,
@@ -100,6 +101,9 @@ describe('diffSettings', () => {
       evenementsParMois: null,
       compteurActif: null,
       modePrincipal: 'prepaye',
+      jiramaUrl: null,
+      jiramaJourDebut: null,
+      jiramaJourFin: null,
     });
   });
 });
@@ -243,5 +247,70 @@ describe('applyOps / snapshotToCache', () => {
     const s = snapshot();
     applyOps(s, [{ resource: 'achats', id: 'a1', deleted: true }]);
     expect(Object.keys(s.achats)).toEqual(['a1', 'a2']);
+  });
+});
+
+describe('envoi JIRAMA', () => {
+  const rel = { id: 'r1', date: '2026-11-28T09:00:00.001Z', creditRestantKwh: 5 };
+  const marque = '2026-12-01T08:30:00.123Z';
+  const empty = { achats: [], releves: [] };
+
+  it('releveBody envoie toujours envoyeJiramaLe (null quand absent)', () => {
+    expect(releveBody(rel).envoyeJiramaLe).toBeNull();
+    expect(releveBody({ ...rel, envoyeJiramaLe: marque }).envoyeJiramaLe).toBe(marque);
+  });
+
+  it('un relevé marqué produit un upsert à la modification (diffData)', () => {
+    const ops = diffData({ ...empty, releves: [rel] }, { ...empty, releves: [{ ...rel, envoyeJiramaLe: marque }] });
+    expect(ops).toHaveLength(1);
+    expect(ops[0].body).toMatchObject({ id: 'r1', envoyeJiramaLe: marque });
+  });
+
+  it('retirer le marquage produit un upsert avec null', () => {
+    const ops = diffData({ ...empty, releves: [{ ...rel, envoyeJiramaLe: marque }] }, { ...empty, releves: [rel] });
+    expect(ops).toHaveLength(1);
+    expect(ops[0].body).toMatchObject({ envoyeJiramaLe: null });
+  });
+
+  it('un relevé supprimé puis restauré (restoreReleve) garde son envoyeJiramaLe', () => {
+    const marked = { ...rel, envoyeJiramaLe: marque };
+    const ops = diffData({ ...empty, releves: [] }, { ...empty, releves: [marked] });
+    expect(ops[0].body).toMatchObject({ envoyeJiramaLe: marque });
+  });
+
+  const snap = (releve: Record<string, unknown>, parametres: Record<string, unknown> | null = null) => {
+    const s = emptySnapshot();
+    s.compteurs = { principal: { id: 'principal', nom: 'Principal', mode: 'prepaye' } };
+    s.releves = { r1: { id: 'r1', compteur: '/compteurs/principal', date: '2026-11-28T09:00:00.001Z', creditRestantKwh: 5, ...releve } };
+    s.parametres = parametres;
+    return s;
+  };
+
+  it('snapshotToCache lit envoyeJiramaLe et ignore null', () => {
+    expect(snapshotToCache(snap({ envoyeJiramaLe: marque })).data.principal.releves[0].envoyeJiramaLe).toBe(marque);
+    expect('envoyeJiramaLe' in snapshotToCache(snap({ envoyeJiramaLe: null })).data.principal.releves[0]).toBe(false);
+    expect('envoyeJiramaLe' in snapshotToCache(snap({ envoyeJiramaLe: '' })).data.principal.releves[0]).toBe(false);
+  });
+
+  it('parametresBody inclut jiramaUrl/jiramaJourDebut/jiramaJourFin (null si absents)', () => {
+    expect(parametresBody({})).toMatchObject({ jiramaUrl: null, jiramaJourDebut: null, jiramaJourFin: null });
+    expect(parametresBody({ jiramaUrl: 'https://x.mg/a', jiramaJourDebut: 5, jiramaJourFin: 10 })).toMatchObject({
+      jiramaUrl: 'https://x.mg/a',
+      jiramaJourDebut: 5,
+      jiramaJourFin: 10,
+    });
+  });
+
+  it('snapshotToCache reconstitue les réglages JIRAMA et ignore une adresse non https', () => {
+    const ok = snapshotToCache(snap({}, { jiramaUrl: 'https://x.mg/a', jiramaJourDebut: 5, jiramaJourFin: 10 })).settings;
+    expect(ok).toMatchObject({ jiramaUrl: 'https://x.mg/a', jiramaJourDebut: 5, jiramaJourFin: 10 });
+    const bad = snapshotToCache(snap({}, { jiramaUrl: 'http://x.mg', jiramaJourDebut: 0, jiramaJourFin: 29 })).settings;
+    expect(bad.jiramaUrl).toBeUndefined();
+    expect(bad.jiramaJourDebut).toBeUndefined();
+    expect(bad.jiramaJourFin).toBeUndefined();
+    const junk = snapshotToCache(snap({}, { jiramaUrl: 'https:', jiramaJourDebut: 1.5, jiramaJourFin: null })).settings;
+    expect(junk.jiramaUrl).toBeUndefined();
+    expect(junk.jiramaJourDebut).toBeUndefined();
+    expect(junk.jiramaJourFin).toBeUndefined();
   });
 });
