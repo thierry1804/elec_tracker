@@ -1,0 +1,76 @@
+.jirama-reminder {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 0.75rem 1rem;
+  background: var(--accent-muted);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-lg);
+  color: var(--text);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.jirama-reminder--done {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface);
+  border-color: var(--border-subtle);
+  color: var(--muted);
+}
+
+.jirama-reminder__text {
+  margin: 0;
+  font-weight: 500;
+}
+
+.jirama-reminder__index {
+  font-variant-numeric: tabular-nums;
+  font-size: 1.125rem;
+  color: var(--accent);
+}
+
+.jirama-reminder__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.jirama-reminder__btn {
+  min-height: 2.75rem;
+  text-decoration: none;
+}
+
+.jirama-reminder--done .jirama-reminder__btn {
+  min-height: 2rem;
+}
+
+.jirama-reminder__btn--off {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.jirama-reminder__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  color: var(--accent);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.jirama-reminder__hint {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--amber);
+}
+
+.jirama-reminder__btn:focus-visible,
+.jirama-reminder__link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

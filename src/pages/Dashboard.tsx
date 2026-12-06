@@ -5,6 +5,7 @@ import { usePrevision } from '../context/PrevisionContext';
 import DashboardCards, { ProchainAchatCTA } from '../components/DashboardCards';
 import DashboardAnalytics from '../components/DashboardAnalytics';
 import DashboardAlerts, { type DashboardAlert } from '../components/DashboardAlerts';
+import JiramaReminder from '../components/JiramaReminder';
 import SoldeChart from '../components/SoldeChart';
 import ConsommationChart from '../components/ConsommationChart';
 import KwhMoisChart from '../components/KwhMoisChart';
@@ -253,6 +254,7 @@ export default function Dashboard() {
         }
       />
       <div className="page-stack">
+      {postpaye && <JiramaReminder />}
       <DashboardAlerts alerts={dashboardAlerts} />
       <DashboardCards data={data} />
       <div className="grid-2">

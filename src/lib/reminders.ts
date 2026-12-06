@@ -1,6 +1,9 @@
+import { JIRAMA_JOUR_FIN_DEFAUT, type EtatJirama } from './jirama';
+
 const REMINDER_KEY = 'electracker_reminder';
 const LAST_NOTIFIED_KEY = 'electracker_reminder_last_notified';
 const LAST_NOTIFIED_HABIT_KEY = 'electracker_reminder_last_notified_habit';
+const LAST_NOTIFIED_JIRAMA_KEY = 'electracker_reminder_last_notified_jirama';
 
 export interface ReminderSettings {
   enabled: boolean;
@@ -96,6 +99,41 @@ export function tryShowReminderPostpaye(joursDepuis: number | null): void {
     setLastNotifiedToday();
   } catch {
     // ignore
+  }
+}
+
+function jourLocal(d: Date): string {
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const j = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${j}`;
+}
+
+/**
+ * Rappel de l'envoi de l'index à la JIRAMA : fenêtre ouverte et index non envoyé.
+ * Au plus une notification par jour local. `fin` : dernier jour de la fenêtre
+ * d'envoi, utilisé dans le message (22 par défaut). Retourne true si notifié.
+ */
+export function tryShowReminderJirama(
+  etat: EtatJirama,
+  now: Date = new Date(),
+  fin: number = JIRAMA_JOUR_FIN_DEFAUT,
+): boolean {
+  if (etat.phase !== 'ouverte' || etat.envoye) return false;
+  if (!loadReminderSettings().enabled) return false;
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return false;
+
+  const today = jourLocal(now);
+  if (localStorage.getItem(LAST_NOTIFIED_JIRAMA_KEY) === today) return false;
+
+  try {
+    new Notification('ElecTracker : relevé JIRAMA', {
+      body: `Index à communiquer avant le ${fin}.`,
+      icon: '/favicon.svg',
+    });
+    localStorage.setItem(LAST_NOTIFIED_JIRAMA_KEY, today);
+    return true;
+  } catch {
+    return false;
   }
 }
 
