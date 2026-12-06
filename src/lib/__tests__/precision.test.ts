@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { precisionPrevisions, precisionParReleve, syntheseEcart, type PrecisionReleve } from '../precision';
+import { precisionPrevisions, precisionParReleve, syntheseEcart, messagePrevuReel, ligneEcartMoyen, type PrecisionReleve } from '../precision';
 import type { Releve } from '../../types';
 
 const r = (id: string, jour: number, idx: number): Releve => ({
@@ -95,5 +95,24 @@ describe('precisionParReleve', () => {
     expect(map.has('d')).toBe(true);
     expect(map.has('e')).toBe(false);
     expect(map.get('d')?.reel).toBe(190);
+  });
+});
+
+describe('messagePrevuReel', () => {
+  const base = { releveId: 'x', date: '', ecartPct: 0 };
+  it("formate prévu, réel et écart signé (moins typographique)", () => {
+    expect(messagePrevuReel({ ...base, prevu: 130, reel: 128.5, ecart: -1.5 })).toBe(
+      'Prévu 130 · Réel 128,5 (écart \u22121,5 kWh)'
+    );
+    expect(messagePrevuReel({ ...base, prevu: 130, reel: 133, ecart: 3 })).toBe('Prévu 130 · Réel 133 (écart +3 kWh)');
+    expect(messagePrevuReel({ ...base, prevu: 130, reel: 130, ecart: 0 })).toBe('Prévu 130 · Réel 130 (écart 0 kWh)');
+  });
+});
+
+describe('ligneEcartMoyen', () => {
+  it('arrondit à l\'entier', () => {
+    expect(ligneEcartMoyen({ ecartMoyenPct: 7.6, nombre: 5 })).toBe(
+      'Prévisions : écart moyen ±8 % sur les 5 derniers relevés'
+    );
   });
 });

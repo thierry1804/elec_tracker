@@ -1,4 +1,5 @@
 import type { Releve } from '../types';
+import { formatNombreSouple } from './format';
 import { dateStrToLocalEndOfDayMs, getRelevesTries, getTauxJournalierPrediction } from './calculs';
 
 const MS_PAR_JOUR = 24 * 60 * 60 * 1000;
@@ -61,4 +62,15 @@ export function syntheseEcart(
 /** Précisions indexées par identifiant de relevé (deux relevés d'une même date restent distincts). */
 export function precisionParReleve(releves: Releve[]): Map<string, PrecisionReleve> {
   return new Map(precisionPrevisions(releves).map((p) => [p.releveId, p]));
+}
+
+/** « Prévu 130 · Réel 128 (écart −2 kWh) » pour la confirmation d'un relevé. */
+export function messagePrevuReel(p: PrecisionReleve): string {
+  const signe = p.ecart > 0 ? '+' : p.ecart < 0 ? '\u2212' : '';
+  return `Prévu ${formatNombreSouple(p.prevu)} · Réel ${formatNombreSouple(p.reel)} (écart ${signe}${formatNombreSouple(Math.abs(p.ecart))} kWh)`;
+}
+
+/** Ligne du tableau de bord : écart moyen absolu sur les derniers relevés. */
+export function ligneEcartMoyen(s: { ecartMoyenPct: number; nombre: number }): string {
+  return `Prévisions : écart moyen ±${formatNombreSouple(Math.round(s.ecartMoyenPct), 0)} % sur les ${s.nombre} derniers relevés`;
 }

@@ -12,6 +12,7 @@ import {
   getSaisonnalite,
 } from '../lib/analytics';
 import { detecterPaliersJirama } from '../lib/jirama';
+import { precisionPrevisions, syntheseEcart, ligneEcartMoyen } from '../lib/precision';
 import { useCompteurMode } from '../lib/compteurMode';
 
 interface DashboardAnalyticsProps {
@@ -84,6 +85,9 @@ export default function DashboardAnalytics({ data }: DashboardAnalyticsProps) {
   const saisonnalite = getSaisonnalite(releves, achats, mode);
   const paliersJirama = postpaye ? null : detecterPaliersJirama(achats);
 
+  const synthese = postpaye ? syntheseEcart(precisionPrevisions(releves)) : null;
+  const ligneEcart = synthese ? ligneEcartMoyen(synthese) : null;
+
   const hasData = releves.length >= 2 || achats.length >= 1;
   const fmt = (ar: number) => formatMontant(ar, settings);
 
@@ -124,6 +128,12 @@ export default function DashboardAnalytics({ data }: DashboardAnalyticsProps) {
           </dl>
         </div>
       </div>
+
+      {ligneEcart && (
+        <div className="analytics-section">
+          <p className="analytics-value">{ligneEcart}</p>
+        </div>
+      )}
 
       {showComparaison && comparaison && (
         <div className="analytics-section">

@@ -77,6 +77,7 @@ export function useAppData() {
       ...prev,
       releves: [...prev.releves, releve],
     }));
+    return releve;
   }, []);
 
   const addAchat = useCallback((date: string, montantAr: number, creditKwh: number) => {

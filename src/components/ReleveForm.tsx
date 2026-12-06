@@ -11,6 +11,7 @@ import { getRelevesTries } from '../lib/calculs';
 import MeterPhotoCapture from './MeterPhotoCapture';
 import './Modal.css';
 import { formatNombre } from '../lib/format';
+import { precisionParReleve, messagePrevuReel } from '../lib/precision';
 
 interface ReleveFormProps {
   onClose: () => void;
@@ -97,8 +98,12 @@ export default function ReleveForm({ onClose, releve }: ReleveFormProps) {
       const [h, m] = timeStr.split(':').map(Number);
       const dateHeure = new Date(dateIso + 'T00:00:00');
       dateHeure.setHours(h, m, 0, 0);
-      addReleve(dateHeure.toISOString(), kwh);
-      showToast({ message: `Relevé enregistré · ${formatNombre(kwh, 1)} kWh` });
+      const cree = addReleve(dateHeure.toISOString(), kwh);
+      const precision = postpaye
+        ? precisionParReleve([...data.releves, cree]).get(cree.id)
+        : undefined;
+      const base = `Relevé enregistré · ${formatNombre(kwh, 1)} kWh`;
+      showToast({ message: precision ? `${base} · ${messagePrevuReel(precision)}` : base });
       onClose();
     }
   };
