@@ -5,6 +5,7 @@ import {
   indexAEnvoyer,
   urlJiramaValide,
   appliquerEnvoiJirama,
+  validerReglagesJirama,
 } from '../jirama';
 import type { Releve } from '../../types';
 
@@ -144,5 +145,24 @@ describe('bornes de la fenêtre', () => {
     const rel = r('a', new Date(2026, 11, 18, 0, 0).toISOString());
     const e = etatFenetreJirama(now, F, [rel]);
     expect((e as { releve: Releve | null }).releve?.id).toBe('a');
+  });
+});
+
+describe('validerReglagesJirama', () => {
+  const ok = { url: 'https://jirama.example/index', debut: '18', fin: '22' };
+  it('accepte des valeurs valides ou vides', () => {
+    expect(validerReglagesJirama(ok)).toEqual({ erreurUrl: null, erreurJours: null });
+    expect(validerReglagesJirama({ url: '', debut: '', fin: '' })).toEqual({ erreurUrl: null, erreurJours: null });
+  });
+  it('refuse une adresse non https', () => {
+    expect(validerReglagesJirama({ ...ok, url: 'http://a.mg' }).erreurUrl).not.toBeNull();
+    expect(validerReglagesJirama({ ...ok, url: 'abc' }).erreurUrl).not.toBeNull();
+  });
+  it('refuse des jours hors 1-28, incomplets ou inversés', () => {
+    expect(validerReglagesJirama({ ...ok, debut: '0' }).erreurJours).not.toBeNull();
+    expect(validerReglagesJirama({ ...ok, fin: '29' }).erreurJours).not.toBeNull();
+    expect(validerReglagesJirama({ ...ok, fin: '' }).erreurJours).not.toBeNull();
+    expect(validerReglagesJirama({ ...ok, debut: '1.5' }).erreurJours).not.toBeNull();
+    expect(validerReglagesJirama({ ...ok, debut: '23', fin: '22' }).erreurJours).not.toBeNull();
   });
 });

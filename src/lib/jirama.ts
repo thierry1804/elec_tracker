@@ -167,3 +167,37 @@ export function appliquerEnvoiJirama(
     return { ...r, envoyeJiramaLe: quand };
   });
 }
+
+export interface ReglagesJirama {
+  url: string;
+  debut: string;
+  fin: string;
+}
+
+export interface ValidationJirama {
+  erreurUrl: string | null;
+  erreurJours: string | null;
+}
+
+/** Valide la saisie des réglages JIRAMA (champs texte). Vide = non renseigné. */
+export function validerReglagesJirama({ url, debut, fin }: ReglagesJirama): ValidationJirama {
+  let erreurUrl: string | null = null;
+  if (url.trim() && !urlJiramaValide(url)) {
+    erreurUrl = "L'adresse doit commencer par https://";
+  }
+  let erreurJours: string | null = null;
+  const d = debut.trim();
+  const f = fin.trim();
+  if (d || f) {
+    const nd = Number(d);
+    const nf = Number(f);
+    if (!d || !f) {
+      erreurJours = 'Renseignez le jour de début et le jour de fin.';
+    } else if (![nd, nf].every((n) => Number.isInteger(n) && n >= 1 && n <= 28)) {
+      erreurJours = 'Les jours doivent être des nombres entiers de 1 à 28.';
+    } else if (nf < nd) {
+      erreurJours = 'Le jour de fin doit être après le jour de début.';
+    }
+  }
+  return { erreurUrl, erreurJours };
+}

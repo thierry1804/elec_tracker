@@ -13,6 +13,7 @@ import {
   requestNotificationPermission,
 } from '../lib/reminders';
 import { useApp } from '../context/AppContext';
+import { validerReglagesJirama } from '../lib/jirama';
 
 export type SettingsTabId = 'general' | 'compteurs' | 'alertes' | 'donnees' | 'avance' | 'abonnement';
 
@@ -34,6 +35,10 @@ export function useSettingsPage() {
   const [arrondiMontant, setArrondiMontant] = useState<'entier' | 'decimales'>('entier');
   const [periodeGraphiques, setPeriodeGraphiques] = useState<'7' | '30' | '90' | 'tout'>('30');
   const [noteDuMois, setNoteDuMois] = useState('');
+  const [jiramaUrl, setJiramaUrl] = useState('');
+  const [jiramaJourDebut, setJiramaJourDebut] = useState('');
+  const [jiramaJourFin, setJiramaJourFin] = useState('');
+  const [jiramaErreur, setJiramaErreur] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const currentMonthKey = (() => {
@@ -60,6 +65,34 @@ export function useSettingsPage() {
     setPeriodeGraphiques(currentSettings.periodeGraphiques ?? '30');
     setNoteDuMois(currentSettings.evenementsParMois?.[currentMonthKey] ?? '');
   }, [currentMonthKey, currentSettings]);
+
+  const { jiramaUrl: urlSaved, jiramaJourDebut: debutSaved, jiramaJourFin: finSaved } = currentSettings;
+  useEffect(() => {
+    setJiramaUrl(urlSaved ?? '');
+    setJiramaJourDebut(debutSaved != null ? String(debutSaved) : '');
+    setJiramaJourFin(finSaved != null ? String(finSaved) : '');
+    setJiramaErreur(null);
+  }, [urlSaved, debutSaved, finSaved]);
+
+  const handleJiramaUrlChange = (value: string) => {
+    setJiramaUrl(value);
+    const { erreurUrl } = validerReglagesJirama({ url: value, debut: '', fin: '' });
+    setJiramaErreur(erreurUrl);
+    if (erreurUrl) return;
+    updateSettings({ jiramaUrl: value.trim() || undefined });
+  };
+
+  const handleJiramaJoursChange = (debut: string, fin: string) => {
+    setJiramaJourDebut(debut);
+    setJiramaJourFin(fin);
+    const { erreurJours } = validerReglagesJirama({ url: '', debut, fin });
+    setJiramaErreur(erreurJours);
+    if (erreurJours) return;
+    updateSettings({
+      jiramaJourDebut: debut.trim() ? Number(debut) : undefined,
+      jiramaJourFin: fin.trim() ? Number(fin) : undefined,
+    });
+  };
 
   const handleReminderToggle = async (checked: boolean) => {
     if (checked) {
@@ -191,6 +224,10 @@ export function useSettingsPage() {
     arrondiMontant,
     periodeGraphiques,
     noteDuMois,
+    jiramaUrl,
+    jiramaJourDebut,
+    jiramaJourFin,
+    jiramaErreur,
     fileInputRef,
     handleReminderToggle,
     handleReminderDaysChange,
@@ -202,6 +239,8 @@ export function useSettingsPage() {
     handleArrondiMontantChange,
     handlePeriodeGraphiquesChange,
     handleNoteDuMoisChange,
+    handleJiramaUrlChange,
+    handleJiramaJoursChange,
     switchCompteur,
     handleExport,
     handleImportFile,

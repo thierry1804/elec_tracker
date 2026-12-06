@@ -6,6 +6,7 @@ import { buildFullAiContext } from '../../lib/ai/buildContext';
 import type { CompteurMode, ModelTier } from '../../types';
 import { exportRelevesCSV, exportAchatsCSV } from '../../lib/csvExport';
 import { loadDataForCompteur } from '../../lib/storage';
+import { JIRAMA_JOUR_DEBUT_DEFAUT, JIRAMA_JOUR_FIN_DEFAUT } from '../../lib/jirama';
 import { labelMode, nomCompteurPrincipal, useCompteurMode } from '../../lib/compteurMode';
 import { downloadReportHtml } from '../../lib/reportExport';
 import { downloadReportPdf } from '../../lib/pdfExport';
@@ -172,6 +173,12 @@ export default function SettingsPageContent({ activeTab, onOpenTab }: SettingsPa
     arrondiMontant,
     periodeGraphiques,
     noteDuMois,
+    jiramaUrl,
+    jiramaJourDebut,
+    jiramaJourFin,
+    jiramaErreur,
+    handleJiramaUrlChange,
+    handleJiramaJoursChange,
     fileInputRef,
     handleReminderToggle,
     handleReminderDaysChange,
@@ -537,6 +544,74 @@ export default function SettingsPageContent({ activeTab, onOpenTab }: SettingsPa
                 </div>
               </div>
             </section>
+
+            {mode === 'postpaye' && (
+              <section className="settings-section settings-card" aria-labelledby="jirama-heading">
+                <h3 id="jirama-heading" className="settings-card-title settings-card-title-with-icon">
+                  <IconBell />
+                  Relevé JIRAMA
+                </h3>
+                <p className="settings-hint settings-hint-inline">
+                  Fenêtre d’envoi de l’index à la JIRAMA, et page où vous le saisissez.
+                </p>
+                <div className="objective-fields">
+                  <div className="objective-field-row">
+                    <label htmlFor="settings-jirama-url" className="objective-field-label">Adresse de saisie</label>
+                    <input
+                      id="settings-jirama-url"
+                      type="url"
+                      inputMode="url"
+                      className="objective-field-input"
+                      value={jiramaUrl}
+                      onChange={(e) => handleJiramaUrlChange(e.target.value)}
+                      aria-describedby={jiramaErreur?.includes('https') ? 'jirama-url-hint jirama-erreur' : 'jirama-url-hint'}
+                      aria-invalid={jiramaErreur != null && jiramaErreur.includes('https')}
+                    />
+                  </div>
+                  <p id="jirama-url-hint" className="settings-hint settings-hint-inline">
+                    Page où vous saisissez votre index
+                  </p>
+                  <div className="objective-field-row">
+                    <label htmlFor="settings-jirama-debut" className="objective-field-label">Premier jour d’envoi</label>
+                    <input
+                      id="settings-jirama-debut"
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={28}
+                      className="objective-field-input"
+                      value={jiramaJourDebut}
+                      placeholder={String(JIRAMA_JOUR_DEBUT_DEFAUT)}
+                      onChange={(e) => handleJiramaJoursChange(e.target.value, jiramaJourFin)}
+                      aria-describedby={jiramaErreur && !jiramaErreur.includes('https') ? 'jirama-jours-hint jirama-erreur' : 'jirama-jours-hint'}
+                      aria-invalid={jiramaErreur != null && !jiramaErreur.includes('https')}
+                    />
+                  </div>
+                  <div className="objective-field-row">
+                    <label htmlFor="settings-jirama-fin" className="objective-field-label">Dernier jour d’envoi</label>
+                    <input
+                      id="settings-jirama-fin"
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={28}
+                      className="objective-field-input"
+                      value={jiramaJourFin}
+                      placeholder={String(JIRAMA_JOUR_FIN_DEFAUT)}
+                      onChange={(e) => handleJiramaJoursChange(jiramaJourDebut, e.target.value)}
+                      aria-describedby={jiramaErreur && !jiramaErreur.includes('https') ? 'jirama-jours-hint jirama-erreur' : 'jirama-jours-hint'}
+                      aria-invalid={jiramaErreur != null && !jiramaErreur.includes('https')}
+                    />
+                  </div>
+                  <p id="jirama-jours-hint" className="settings-hint settings-hint-inline">
+                    Jours du mois (1 à 28). Par défaut : du {JIRAMA_JOUR_DEBUT_DEFAUT} au {JIRAMA_JOUR_FIN_DEFAUT}.
+                  </p>
+                </div>
+                {jiramaErreur && (
+                  <p id="jirama-erreur" className="settings-error" role="alert">{jiramaErreur}</p>
+                )}
+              </section>
+            )}
 
             <section className="settings-section settings-card" aria-labelledby="notes-heading">
               <h3 id="notes-heading" className="settings-card-title settings-card-title-with-icon">
