@@ -33,6 +33,7 @@ import {
 } from '../lib/chartTheme';
 import './Charts.css';
 import { formatNombre } from '../lib/format';
+import { domaineAutour } from '../lib/chartDomain';
 
 interface SoldeChartProps {
   releves: Releve[];
@@ -129,6 +130,14 @@ export default function SoldeChart({ releves }: SoldeChartProps) {
     });
   });
 
+  // Postpayé : l'index ne descend jamais à 0, l'échelle suit donc les valeurs (relevés, projection et fourchette).
+  // `allowDataOverflow` : la fourchette est une aire empilée dont la base part de 0, sans cela l'axe serait élargi jusqu'à 0.
+  const domaine = postpaye
+    ? domaineAutour(
+        dataWithPrevision.flatMap((p) => [p.solde, p.prevision, p.previsionMin, p.previsionMax]).filter((v): v is number => typeof v === 'number'),
+      )
+    : undefined;
+
   const hasBand = forecastWithInterval.some((r) => r.soldeMax - r.soldeMin > 0.5);
   const hasForecast = forecastWithInterval.length > 0;
   const lastReleveDate = lastActual.date;
@@ -166,7 +175,7 @@ export default function SoldeChart({ releves }: SoldeChartProps) {
         <ComposedChart data={dataWithPrevision} margin={CHART_MARGIN_WITH_RIGHT_LABEL}>
           <CartesianGrid {...GRID_PROPS} />
           <XAxis dataKey="date" {...xAxisDateProps(dataWithPrevision.length)} />
-          <YAxis {...yAxisKwhProps()} />
+          <YAxis {...yAxisKwhProps(postpaye ? { domain: domaine ?? ['auto', 'auto'], allowDataOverflow: domaine != null, allowDecimals: false } : undefined)} />
           <Tooltip
             content={
               <ChartTooltipContent
