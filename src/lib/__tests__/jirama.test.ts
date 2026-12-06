@@ -123,3 +123,26 @@ describe('appliquerEnvoiJirama', () => {
     expect(base[0].envoyeJiramaLe).toBeUndefined();
   });
 });
+
+describe('bornes de la fenêtre', () => {
+  const now = new Date(2026, 11, 20, 10);
+  it('un relevé du 22 à 23h30 (local) compte', () => {
+    const rel = r('a', new Date(2026, 11, 22, 23, 30).toISOString());
+    const e = etatFenetreJirama(now, F, [rel]);
+    expect((e as { releve: Releve | null }).releve?.id).toBe('a');
+  });
+  it('un relevé du 17 ne compte pas', () => {
+    const e = etatFenetreJirama(new Date(2026, 11, 18, 8), F, [r('a', '2026-12-17')]);
+    expect(e).toMatchObject({ phase: 'ouverte', releve: null });
+  });
+  it('un relevé ISO UTC tombant le 23 en heure locale ne compte pas', () => {
+    const rel = r('a', new Date(2026, 11, 23, 0, 30).toISOString());
+    const e = etatFenetreJirama(new Date(2026, 11, 22, 23, 59), F, [rel]);
+    expect(e).toMatchObject({ phase: 'ouverte', releve: null });
+  });
+  it('un relevé au tout début du 18 (local) compte', () => {
+    const rel = r('a', new Date(2026, 11, 18, 0, 0).toISOString());
+    const e = etatFenetreJirama(now, F, [rel]);
+    expect((e as { releve: Releve | null }).releve?.id).toBe('a');
+  });
+});

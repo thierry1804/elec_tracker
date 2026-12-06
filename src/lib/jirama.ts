@@ -82,7 +82,6 @@ export function detecterPaliersJirama(achats: Achat[]): AnalysePaliers | null {
   return { paliers, message };
 }
 
-
 export const JIRAMA_JOUR_DEBUT_DEFAUT = 18;
 export const JIRAMA_JOUR_FIN_DEFAUT = 22;
 
