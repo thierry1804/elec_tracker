@@ -118,6 +118,12 @@ describe('urlJiramaValide', () => {
     expect(urlJiramaValide('https://user@h.mg')).toBe(false);
     expect(urlJiramaValide('https://u:p@h.mg')).toBe(false);
     expect(urlJiramaValide('https:///')).toBe(false);
+    for (const u of ['https://exemple_x.mg', 'https://a_b.c_d/', 'https://a..b', 'https://-x.mg', 'https://.mg', 'https://' + 'a'.repeat(64) + '.mg']) {
+      expect(urlJiramaValide(u)).toBe(false);
+    }
+    for (const u of ['https://exemple.mg', 'https://sub.exemple.mg/path?x=1', 'https://192.168.0.1/x', 'https://exemple.mg./x', 'https://[::1]/x']) {
+      expect(urlJiramaValide(u)).toBe(true);
+    }
     expect(urlJiramaValide('http://')).toBe(false);
     expect(urlJiramaValide('https://h.mg/' + 'a'.repeat(243))).toBe(false); // 256 caractères
     expect(urlJiramaValide('https://h.mg/' + 'a'.repeat(242))).toBe(true); // 255 caractères

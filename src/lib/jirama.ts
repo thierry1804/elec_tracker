@@ -146,6 +146,15 @@ export function indexAEnvoyer(index: number): string {
 
 const URL_JIRAMA_LONGUEUR_MAX = 255;
 
+const LABEL_HOTE = /^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/;
+
+/** Nom d'hôte accepté par PHP FILTER_VALIDATE_URL : IPv6 entre crochets, ou labels alphanumériques (un point final toléré). */
+function hoteValide(hote: string): boolean {
+  if (hote.startsWith('[') && hote.endsWith(']')) return true;
+  const sansPoint = hote.endsWith('.') ? hote.slice(0, -1) : hote;
+  return sansPoint.length <= 253 && sansPoint.split('.').every((l) => LABEL_HOTE.test(l));
+}
+
 /**
  * Adresse JIRAMA normalisée (schéma en minuscules, chemin encodé), ou null si le serveur la refuserait :
  * https uniquement, hôte non vide, pas d'identifiants, ASCII seul, 255 caractères maximum.
@@ -154,6 +163,7 @@ export function normaliserUrlJirama(url: string): string | null {
   try {
     const u = new URL(url.trim());
     if (u.protocol !== 'https:' || !u.hostname || u.username || u.password) return null;
+    if (!hoteValide(u.hostname)) return null;
     const href = u.href;
     if (href.length > URL_JIRAMA_LONGUEUR_MAX || !/^[\x21-\x7e]+$/.test(href)) return null;
     return href;
