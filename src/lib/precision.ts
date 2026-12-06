@@ -1,0 +1,59 @@
+import type { Releve } from '../types';
+import { dateStrToLocalEndOfDayMs, getRelevesTries, getTauxJournalierPrediction } from './calculs';
+
+const MS_PAR_JOUR = 24 * 60 * 60 * 1000;
+const JOURS_MIN_INTERVALLE = 2;
+
+export interface PrecisionReleve {
+  releveId: string;
+  date: string;
+  prevu: number;
+  reel: number;
+  /** reel − prevu, en kWh. */
+  ecart: number;
+  /** Écart signé en % de la consommation prévue depuis le relevé précédent. */
+  ecartPct: number;
+}
+
+/**
+ * Pour chaque relevé n, compare l'index réel à celui prévu à partir des seuls
+ * relevés jusqu'à n−1 (postpayé : l'index monte).
+ */
+export function precisionPrevisions(releves: Releve[]): PrecisionReleve[] {
+  const tries = getRelevesTries(releves);
+  const result: PrecisionReleve[] = [];
+  for (let n = 2; n < tries.length; n++) {
+    const precedent = tries[n - 1];
+    const courant = tries[n];
+    const jours =
+      (dateStrToLocalEndOfDayMs(courant.date) - dateStrToLocalEndOfDayMs(precedent.date)) / MS_PAR_JOUR;
+    if (!Number.isFinite(jours) || jours < JOURS_MIN_INTERVALLE) continue;
+    const taux = getTauxJournalierPrediction(tries.slice(0, n), 'postpaye');
+    if (taux == null || !Number.isFinite(taux) || taux <= 0) continue;
+    const consoPrevue = taux * jours;
+    if (!Number.isFinite(consoPrevue) || consoPrevue <= 0) continue;
+    const prevu = precedent.creditRestantKwh + consoPrevue;
+    const reel = courant.creditRestantKwh;
+    const ecart = reel - prevu;
+    result.push({
+      releveId: courant.id,
+      date: courant.date,
+      prevu,
+      reel,
+      ecart,
+      ecartPct: (ecart / consoPrevue) * 100,
+    });
+  }
+  return result;
+}
+
+/** Moyenne des écarts absolus (en %) sur les `derniers` lignes ; null sous 3 lignes. */
+export function syntheseEcart(
+  p: PrecisionReleve[],
+  derniers = 6
+): { ecartMoyenPct: number; nombre: number } | null {
+  const retenues = p.slice(-Math.max(0, derniers));
+  if (retenues.length < 3) return null;
+  const somme = retenues.reduce((s, l) => s + Math.abs(l.ecartPct), 0);
+  return { ecartMoyenPct: somme / retenues.length, nombre: retenues.length };
+}
