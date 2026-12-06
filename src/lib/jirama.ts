@@ -201,3 +201,8 @@ export function validerReglagesJirama({ url, debut, fin }: ReglagesJirama): Vali
   }
   return { erreurUrl, erreurJours };
 }
+
+/** Texte à afficher dans un champ après changement de la valeur enregistrée : garde la saisie si elle n'en diffère que par des espaces. */
+export function texteChampSynchronise(saisie: string, enregistre: string): string {
+  return saisie.trim() === enregistre ? saisie : enregistre;
+}

@@ -13,7 +13,7 @@ import {
   requestNotificationPermission,
 } from '../lib/reminders';
 import { useApp } from '../context/AppContext';
-import { validerReglagesJirama } from '../lib/jirama';
+import { validerReglagesJirama, texteChampSynchronise } from '../lib/jirama';
 
 export type SettingsTabId = 'general' | 'compteurs' | 'alertes' | 'donnees' | 'avance' | 'abonnement';
 
@@ -38,7 +38,8 @@ export function useSettingsPage() {
   const [jiramaUrl, setJiramaUrl] = useState('');
   const [jiramaJourDebut, setJiramaJourDebut] = useState('');
   const [jiramaJourFin, setJiramaJourFin] = useState('');
-  const [jiramaErreur, setJiramaErreur] = useState<string | null>(null);
+  const [jiramaUrlErreur, setJiramaUrlErreur] = useState<string | null>(null);
+  const [jiramaJoursErreur, setJiramaJoursErreur] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const currentMonthKey = (() => {
@@ -68,16 +69,19 @@ export function useSettingsPage() {
 
   const { jiramaUrl: urlSaved, jiramaJourDebut: debutSaved, jiramaJourFin: finSaved } = currentSettings;
   useEffect(() => {
-    setJiramaUrl(urlSaved ?? '');
-    setJiramaJourDebut(debutSaved != null ? String(debutSaved) : '');
-    setJiramaJourFin(finSaved != null ? String(finSaved) : '');
-    setJiramaErreur(null);
-  }, [urlSaved, debutSaved, finSaved]);
+    setJiramaUrl((prev) => texteChampSynchronise(prev, urlSaved ?? ''));
+  }, [urlSaved]);
+  useEffect(() => {
+    setJiramaJourDebut((prev) => texteChampSynchronise(prev, debutSaved != null ? String(debutSaved) : ''));
+  }, [debutSaved]);
+  useEffect(() => {
+    setJiramaJourFin((prev) => texteChampSynchronise(prev, finSaved != null ? String(finSaved) : ''));
+  }, [finSaved]);
 
   const handleJiramaUrlChange = (value: string) => {
     setJiramaUrl(value);
     const { erreurUrl } = validerReglagesJirama({ url: value, debut: '', fin: '' });
-    setJiramaErreur(erreurUrl);
+    setJiramaUrlErreur(erreurUrl);
     if (erreurUrl) return;
     updateSettings({ jiramaUrl: value.trim() || undefined });
   };
@@ -86,7 +90,7 @@ export function useSettingsPage() {
     setJiramaJourDebut(debut);
     setJiramaJourFin(fin);
     const { erreurJours } = validerReglagesJirama({ url: '', debut, fin });
-    setJiramaErreur(erreurJours);
+    setJiramaJoursErreur(erreurJours);
     if (erreurJours) return;
     updateSettings({
       jiramaJourDebut: debut.trim() ? Number(debut) : undefined,
@@ -227,7 +231,8 @@ export function useSettingsPage() {
     jiramaUrl,
     jiramaJourDebut,
     jiramaJourFin,
-    jiramaErreur,
+    jiramaUrlErreur,
+    jiramaJoursErreur,
     fileInputRef,
     handleReminderToggle,
     handleReminderDaysChange,

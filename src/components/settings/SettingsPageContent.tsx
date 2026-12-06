@@ -176,7 +176,8 @@ export default function SettingsPageContent({ activeTab, onOpenTab }: SettingsPa
     jiramaUrl,
     jiramaJourDebut,
     jiramaJourFin,
-    jiramaErreur,
+    jiramaUrlErreur,
+    jiramaJoursErreur,
     handleJiramaUrlChange,
     handleJiramaJoursChange,
     fileInputRef,
@@ -564,13 +565,16 @@ export default function SettingsPageContent({ activeTab, onOpenTab }: SettingsPa
                       className="objective-field-input"
                       value={jiramaUrl}
                       onChange={(e) => handleJiramaUrlChange(e.target.value)}
-                      aria-describedby={jiramaErreur?.includes('https') ? 'jirama-url-hint jirama-erreur' : 'jirama-url-hint'}
-                      aria-invalid={jiramaErreur != null && jiramaErreur.includes('https')}
+                      aria-describedby={jiramaUrlErreur ? 'jirama-url-hint jirama-url-erreur' : 'jirama-url-hint'}
+                      aria-invalid={jiramaUrlErreur != null}
                     />
                   </div>
                   <p id="jirama-url-hint" className="settings-hint settings-hint-inline">
                     Page où vous saisissez votre index
                   </p>
+                  {jiramaUrlErreur && (
+                    <p id="jirama-url-erreur" className="settings-error" role="alert">{jiramaUrlErreur}</p>
+                  )}
                   <div className="objective-field-row">
                     <label htmlFor="settings-jirama-debut" className="objective-field-label">Premier jour d’envoi</label>
                     <input
@@ -583,8 +587,8 @@ export default function SettingsPageContent({ activeTab, onOpenTab }: SettingsPa
                       value={jiramaJourDebut}
                       placeholder={String(JIRAMA_JOUR_DEBUT_DEFAUT)}
                       onChange={(e) => handleJiramaJoursChange(e.target.value, jiramaJourFin)}
-                      aria-describedby={jiramaErreur && !jiramaErreur.includes('https') ? 'jirama-jours-hint jirama-erreur' : 'jirama-jours-hint'}
-                      aria-invalid={jiramaErreur != null && !jiramaErreur.includes('https')}
+                      aria-describedby={jiramaJoursErreur ? 'jirama-jours-hint jirama-jours-erreur' : 'jirama-jours-hint'}
+                      aria-invalid={jiramaJoursErreur != null}
                     />
                   </div>
                   <div className="objective-field-row">
@@ -599,17 +603,17 @@ export default function SettingsPageContent({ activeTab, onOpenTab }: SettingsPa
                       value={jiramaJourFin}
                       placeholder={String(JIRAMA_JOUR_FIN_DEFAUT)}
                       onChange={(e) => handleJiramaJoursChange(jiramaJourDebut, e.target.value)}
-                      aria-describedby={jiramaErreur && !jiramaErreur.includes('https') ? 'jirama-jours-hint jirama-erreur' : 'jirama-jours-hint'}
-                      aria-invalid={jiramaErreur != null && !jiramaErreur.includes('https')}
+                      aria-describedby={jiramaJoursErreur ? 'jirama-jours-hint jirama-jours-erreur' : 'jirama-jours-hint'}
+                      aria-invalid={jiramaJoursErreur != null}
                     />
                   </div>
                   <p id="jirama-jours-hint" className="settings-hint settings-hint-inline">
                     Jours du mois (1 à 28). Par défaut : du {JIRAMA_JOUR_DEBUT_DEFAUT} au {JIRAMA_JOUR_FIN_DEFAUT}.
                   </p>
+                  {jiramaJoursErreur && (
+                    <p id="jirama-jours-erreur" className="settings-error" role="alert">{jiramaJoursErreur}</p>
+                  )}
                 </div>
-                {jiramaErreur && (
-                  <p id="jirama-erreur" className="settings-error" role="alert">{jiramaErreur}</p>
-                )}
               </section>
             )}
 

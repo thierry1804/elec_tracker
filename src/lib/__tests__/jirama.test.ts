@@ -6,6 +6,7 @@ import {
   urlJiramaValide,
   appliquerEnvoiJirama,
   validerReglagesJirama,
+  texteChampSynchronise,
 } from '../jirama';
 import type { Releve } from '../../types';
 
@@ -164,5 +165,31 @@ describe('validerReglagesJirama', () => {
     expect(validerReglagesJirama({ ...ok, fin: '' }).erreurJours).not.toBeNull();
     expect(validerReglagesJirama({ ...ok, debut: '1.5' }).erreurJours).not.toBeNull();
     expect(validerReglagesJirama({ ...ok, debut: '23', fin: '22' }).erreurJours).not.toBeNull();
+  });
+});
+
+describe('validerReglagesJirama : cas limites', () => {
+  it('une adresse faite d\'espaces compte comme vide', () => {
+    expect(validerReglagesJirama({ url: '   ', debut: '', fin: '' }).erreurUrl).toBeNull();
+  });
+  it('début vide avec fin renseignée est une erreur de jours', () => {
+    const r = validerReglagesJirama({ url: '', debut: '', fin: '22' });
+    expect(r.erreurJours).not.toBeNull();
+    expect(r.erreurUrl).toBeNull();
+  });
+  it('les deux erreurs sont indépendantes', () => {
+    const r = validerReglagesJirama({ url: 'http://x', debut: '0', fin: '22' });
+    expect(r.erreurUrl).not.toBeNull();
+    expect(r.erreurJours).not.toBeNull();
+  });
+});
+
+describe('texteChampSynchronise', () => {
+  it('garde la saisie qui ne diffère que par des espaces', () => {
+    expect(texteChampSynchronise('https://a.mg ', 'https://a.mg')).toBe('https://a.mg ');
+  });
+  it('remplace la saisie par la valeur enregistrée sinon', () => {
+    expect(texteChampSynchronise('abc', 'https://a.mg')).toBe('https://a.mg');
+    expect(texteChampSynchronise('x', '')).toBe('');
   });
 });
