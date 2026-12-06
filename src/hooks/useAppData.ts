@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import type { AppData, Achat, Releve } from '../types';
 import { loadData, saveData, generateId, loadDataForCompteur, saveDataForCompteur, loadSettings } from '../lib/storage';
 import { resolveCompteurMode } from '../lib/compteurMode';
+import { appliquerEnvoiJirama } from '../lib/jirama';
 
 function dateStrToLocalEndOfDayMs(date: string): number {
   // Si `date` inclut une heure (ISO), on prend directement le timestamp.
@@ -218,6 +219,10 @@ export function useAppData() {
     });
   }, []);
 
+  const marquerEnvoiJirama = useCallback((id: string, quand: string | null) => {
+    setData((prev) => ({ ...prev, releves: appliquerEnvoiJirama(prev.releves, id, quand) }));
+  }, []);
+
   const replaceData = useCallback((newData: AppData) => {
     setData(newData);
   }, []);
@@ -248,6 +253,7 @@ export function useAppData() {
     deleteAchat,
     restoreReleve,
     restoreAchat,
+    marquerEnvoiJirama,
     replaceData,
     mergeAndSetData,
   };

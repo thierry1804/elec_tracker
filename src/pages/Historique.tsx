@@ -12,16 +12,20 @@ import DeleteConfirmButton from '../components/DeleteConfirmButton';
 import { useLayoutActions } from '../context/LayoutContext';
 import { labelReleveValeur, useCompteurMode } from '../lib/compteurMode';
 import { IconEdit, IconTrash } from '../components/nav/NavIcons';
+import { precisionPrevisions } from '../lib/precision';
 import { formatNombre, formatNombreSouple, formatDuree } from '../lib/format';
 
 export default function Historique() {
-  const { data, deleteReleve, restoreReleve } = useApp();
+  const { data, deleteReleve, restoreReleve, marquerEnvoiJirama } = useApp();
   const layoutActions = useLayoutActions();
   const mode = useCompteurMode();
   const postpaye = mode === 'postpaye';
   const [editingReleveId, setEditingReleveId] = useState<string | null>(null);
   const tries = getRelevesTries(data.releves);
   const consos = getConsommationsEntreReleves(data.releves, mode);
+  const precisions = postpaye
+    ? new Map(precisionPrevisions(data.releves).map((p) => [p.releveId, p]))
+    : null;
   const editingReleve = editingReleveId
     ? data.releves.find((r) => r.id === editingReleveId) ?? null
     : null;
@@ -125,6 +129,8 @@ export default function Historique() {
               <th>Date et heure</th>
               <th>{labelReleveValeur(mode)}</th>
               <th>Consommation calculée (kWh)</th>
+              {postpaye && <th>Prévu / écart</th>}
+              {postpaye && <th>JIRAMA</th>}
               <th aria-label="Actions"></th>
             </tr>
           </thead>
@@ -145,6 +151,57 @@ export default function Historique() {
                           : ligneRechargement(conso)
                       : '—'}
                   </td>
+                  {postpaye && (
+                    <td className="table-cell-nowrap">
+                      {(() => {
+                        const p = precisions?.get(releve.id);
+                        if (!p) return '—';
+                        const signe = p.ecart > 0 ? '+' : p.ecart < 0 ? '−' : '';
+                        return (
+                          <>
+                            {formatNombreSouple(p.prevu)} kWh{' '}
+                            <span className="table-cell-muted">
+                              ({signe}
+                              {formatNombreSouple(Math.abs(p.ecart))} kWh)
+                            </span>
+                          </>
+                        );
+                      })()}
+                    </td>
+                  )}
+                  {postpaye && (
+                    <td>
+                      <div className="jirama-envoi">
+                        {releve.envoyeJiramaLe ? (
+                          <>
+                            <span className="jirama-envoi-badge">
+                              Envoyé à la JIRAMA le{' '}
+                              {new Date(releve.envoyeJiramaLe).toLocaleDateString('fr-FR', {
+                                day: '2-digit',
+                                month: '2-digit',
+                                year: 'numeric',
+                              })}
+                            </span>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => marquerEnvoiJirama(releve.id, null)}
+                            >
+                              Retirer
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => marquerEnvoiJirama(releve.id, new Date().toISOString())}
+                          >
+                            Marquer comme envoyé
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  )}
                   <td>
                     <div className="table-actions">
                       <button
