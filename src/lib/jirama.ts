@@ -1,4 +1,5 @@
-import type { Achat } from '../types';
+import type { Achat, AppSettings, Releve } from '../types';
+import { dateStrToLocalEndOfDayMs } from './calculs';
 
 export interface PalierDetecte {
   seuilKwh: number;
@@ -79,4 +80,91 @@ export function detecterPaliersJirama(achats: Achat[]): AnalysePaliers | null {
     .join(' · ');
 
   return { paliers, message };
+}
+
+
+export const JIRAMA_JOUR_DEBUT_DEFAUT = 18;
+export const JIRAMA_JOUR_FIN_DEFAUT = 22;
+
+export interface FenetreJirama {
+  debut: number;
+  fin: number;
+}
+
+export type EtatJirama =
+  | { phase: 'avant'; joursAvantOuverture: number }
+  | { phase: 'ouverte'; joursRestants: number; releve: Releve | null; envoye: boolean }
+  | { phase: 'passee' };
+
+function jourValide(n: unknown): n is number {
+  return typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 28;
+}
+
+/** Fenêtre d'envoi configurée ; valeurs par défaut si absente ou incohérente. */
+export function fenetreJirama(
+  s: Pick<AppSettings, 'jiramaJourDebut' | 'jiramaJourFin'>,
+): FenetreJirama {
+  const { jiramaJourDebut: debut, jiramaJourFin: fin } = s;
+  if (jourValide(debut) && jourValide(fin) && debut <= fin) return { debut, fin };
+  return { debut: JIRAMA_JOUR_DEBUT_DEFAUT, fin: JIRAMA_JOUR_FIN_DEFAUT };
+}
+
+export function etatFenetreJirama(
+  maintenant: Date,
+  fenetre: FenetreJirama,
+  releves: Releve[],
+): EtatJirama {
+  const jour = maintenant.getDate();
+  if (jour < fenetre.debut) return { phase: 'avant', joursAvantOuverture: fenetre.debut - jour };
+  if (jour > fenetre.fin) return { phase: 'passee' };
+
+  const annee = maintenant.getFullYear();
+  const mois = maintenant.getMonth();
+  const dansFenetre = releves
+    .map((r) => ({ r, d: new Date(dateStrToLocalEndOfDayMs(r.date)) }))
+    .filter(
+      ({ d }) =>
+        d.getFullYear() === annee &&
+        d.getMonth() === mois &&
+        d.getDate() >= fenetre.debut &&
+        d.getDate() <= fenetre.fin,
+    )
+    .sort((a, b) => a.d.getTime() - b.d.getTime() || a.r.id.localeCompare(b.r.id));
+  const releve = dansFenetre.length ? dansFenetre[dansFenetre.length - 1].r : null;
+  return {
+    phase: 'ouverte',
+    joursRestants: fenetre.fin - jour + 1,
+    releve,
+    envoye: !!releve?.envoyeJiramaLe,
+  };
+}
+
+/** Index à saisir : partie entière, chiffres seuls. */
+export function indexAEnvoyer(index: number): string {
+  if (!Number.isFinite(index)) throw new RangeError('Index non fini');
+  return String(Math.floor(index));
+}
+
+export function urlJiramaValide(url: string): boolean {
+  try {
+    return new URL(url.trim()).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+export function appliquerEnvoiJirama(
+  releves: Releve[],
+  id: string,
+  quand: string | null,
+): Releve[] {
+  return releves.map((r) => {
+    if (r.id !== id) return r;
+    if (quand === null) {
+      const { envoyeJiramaLe: _retire, ...reste } = r;
+      void _retire;
+      return reste;
+    }
+    return { ...r, envoyeJiramaLe: quand };
+  });
 }

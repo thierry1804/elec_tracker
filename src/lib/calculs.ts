@@ -14,7 +14,7 @@ export interface ConsoEntreReleves {
   tauxJournalier: number;
 }
 
-function dateStrToLocalEndOfDayMs(date: string): number {
+export function dateStrToLocalEndOfDayMs(date: string): number {
   if (date.includes('T')) return new Date(date).getTime();
   const [y, m, d] = date.split('-').map((v) => Number(v));
   // On suppose `YYYY-MM-DD` et on interprète en heure locale "midi" (12:00) :

@@ -1,0 +1,125 @@
+import { describe, it, expect } from 'vitest';
+import {
+  fenetreJirama,
+  etatFenetreJirama,
+  indexAEnvoyer,
+  urlJiramaValide,
+  appliquerEnvoiJirama,
+} from '../jirama';
+import type { Releve } from '../../types';
+
+const F = { debut: 18, fin: 22 };
+const r = (id: string, date: string, extra: Partial<Releve> = {}): Releve => ({
+  id,
+  date,
+  creditRestantKwh: 100,
+  ...extra,
+});
+
+describe('fenetreJirama', () => {
+  it('fenetre par défaut 18-22', () => {
+    expect(fenetreJirama({})).toEqual({ debut: 18, fin: 22 });
+    expect(fenetreJirama({ jiramaJourDebut: 5, jiramaJourFin: 9 })).toEqual({ debut: 5, fin: 9 });
+  });
+  it('fenetre incohérente retombe sur les défauts', () => {
+    expect(fenetreJirama({ jiramaJourDebut: 20, jiramaJourFin: 10 })).toEqual(F);
+    expect(fenetreJirama({ jiramaJourDebut: 0, jiramaJourFin: 10 })).toEqual(F);
+    expect(fenetreJirama({ jiramaJourDebut: 10, jiramaJourFin: 40 })).toEqual(F);
+    expect(fenetreJirama({ jiramaJourDebut: 1.5, jiramaJourFin: 10 })).toEqual(F);
+  });
+});
+
+describe('etatFenetreJirama', () => {
+  it('le 17 à 23h59 : avant (1 jour)', () => {
+    expect(etatFenetreJirama(new Date(2026, 11, 17, 23, 59), F, [])).toEqual({
+      phase: 'avant',
+      joursAvantOuverture: 1,
+    });
+  });
+  it('le 18 : ouverte, 5 jours', () => {
+    expect(etatFenetreJirama(new Date(2026, 11, 18, 8, 0), F, [])).toEqual({
+      phase: 'ouverte',
+      joursRestants: 5,
+      releve: null,
+      envoye: false,
+    });
+  });
+  it('le 22 à 23h59 : ouverte, 1 jour', () => {
+    const e = etatFenetreJirama(new Date(2026, 11, 22, 23, 59), F, []);
+    expect(e).toMatchObject({ phase: 'ouverte', joursRestants: 1 });
+  });
+  it('le 23 : passée', () => {
+    expect(etatFenetreJirama(new Date(2026, 11, 23, 0, 0), F, [])).toEqual({ phase: 'passee' });
+  });
+  it('février 28 jours', () => {
+    expect(etatFenetreJirama(new Date(2027, 1, 17, 10), { debut: 28, fin: 28 }, [])).toEqual({
+      phase: 'avant',
+      joursAvantOuverture: 11,
+    });
+    expect(etatFenetreJirama(new Date(2027, 1, 28, 10), { debut: 28, fin: 28 }, [])).toMatchObject({
+      phase: 'ouverte',
+      joursRestants: 1,
+    });
+  });
+  it('un relevé du 15 ne compte pas', () => {
+    const e = etatFenetreJirama(new Date(2026, 11, 19, 10), F, [r('a', '2026-12-15')]);
+    expect(e).toMatchObject({ phase: 'ouverte', releve: null, envoye: false });
+  });
+  it('plusieurs relevés dans la fenêtre : le dernier est retenu', () => {
+    const e = etatFenetreJirama(new Date(2026, 11, 21, 10), F, [
+      r('b', '2026-12-20'),
+      r('a', '2026-12-19'),
+    ]);
+    expect(e).toMatchObject({ phase: 'ouverte' });
+    expect((e as { releve: Releve }).releve.id).toBe('b');
+  });
+  it("envoye vrai seulement si le relevé retenu est marqué", () => {
+    const marque = r('a', '2026-12-19', { envoyeJiramaLe: '2026-12-19T08:00:00.000Z' });
+    const plusRecent = r('b', '2026-12-20');
+    const now = new Date(2026, 11, 21, 10);
+    expect(etatFenetreJirama(now, F, [marque])).toMatchObject({ envoye: true });
+    expect(etatFenetreJirama(now, F, [marque, plusRecent])).toMatchObject({ envoye: false });
+  });
+  it("un relevé d'un autre mois est ignoré", () => {
+    const e = etatFenetreJirama(new Date(2026, 11, 19, 10), F, [
+      r('a', '2026-11-20'),
+      r('b', '2027-01-20'),
+    ]);
+    expect(e).toMatchObject({ releve: null });
+  });
+});
+
+describe('indexAEnvoyer', () => {
+  it('tronque la partie décimale', () => {
+    expect(indexAEnvoyer(24311.7)).toBe('24311');
+    expect(indexAEnvoyer(24311.9)).toBe('24311');
+    expect(indexAEnvoyer(24311)).toBe('24311');
+  });
+  it('lève si non fini', () => {
+    expect(() => indexAEnvoyer(NaN)).toThrow(RangeError);
+    expect(() => indexAEnvoyer(Infinity)).toThrow(RangeError);
+  });
+});
+
+describe('urlJiramaValide', () => {
+  it('accepte https, refuse le reste', () => {
+    expect(urlJiramaValide('https://example.mg/releve')).toBe(true);
+    expect(urlJiramaValide('http://example.mg')).toBe(false);
+    expect(urlJiramaValide('javascript:alert(1)')).toBe(false);
+    expect(urlJiramaValide('')).toBe(false);
+    expect(urlJiramaValide('pas une url')).toBe(false);
+  });
+});
+
+describe('appliquerEnvoiJirama', () => {
+  it('pose puis retire sans toucher aux autres relevés', () => {
+    const base = [r('a', '2026-12-19'), r('b', '2026-12-20')];
+    const pose = appliquerEnvoiJirama(base, 'a', '2026-12-20T10:00:00.000Z');
+    expect(pose[0].envoyeJiramaLe).toBe('2026-12-20T10:00:00.000Z');
+    expect(pose[1]).toBe(base[1]);
+    const retire = appliquerEnvoiJirama(pose, 'a', null);
+    expect('envoyeJiramaLe' in retire[0]).toBe(false);
+    expect(retire[1]).toBe(base[1]);
+    expect(base[0].envoyeJiramaLe).toBeUndefined();
+  });
+});
